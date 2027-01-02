@@ -45,16 +45,23 @@ await visit(
     const info = await page.evaluate(() => {
       const s = window.club.session,
         r = s.race;
+      const cursor = s.practice.reference.tape.player();
+      const lead = cursor.seek(s.practice.cut + cursor.race.duration + r.ticks);
       return [
         r.wet,
         s.practice.reference.tape.options.wet,
         r.sweep.water.time,
         r.leg.id,
         r.player.wheels[0].damp,
+        lead.sweep.water.time,
+        r.gp && lead.gp,
       ];
     });
     assert.deepEqual(info.slice(0, 2), [true, true]);
-    assert.ok(info[2] > 58 && info[3] === 5 && info[4] > 0.1);
+    assert.equal(info[3], 5);
+    assert.ok(info[4] > 0.1);
+    assert.ok(info[5] > 0 && Math.abs(info[2] - info[5]) < 1e-6, JSON.stringify(info));
+    assert.equal(info[6], true);
     console.log({ dry, wet, times, info });
   },
   { width: 1040, height: 690 },

@@ -1,5 +1,5 @@
 // One full standing-start Time Trial. Generate discrete key states at
-// quarter-second intervals on Node. Drive the shipped game with DOM key
+// 200 ms intervals on Node. Drive the shipped game with DOM key
 // transitions on the same physics ticks, leaving its real RAF, clock,
 // graphics settings, dashboard, ghost and audio running. WET=1 runs a
 // six-car Sprint instead. Read a virtual controller once per real
@@ -9,12 +9,13 @@ import { Circuit } from '../../coast/core/ground.mjs';
 import { BYTES } from '../../coast/core/tape.mjs';
 import { Session } from '../../coast/session.mjs';
 import { testLap } from './controls.mjs';
+import { samples } from './grandprix.mjs';
 import { open, ready, action } from './menu.mjs';
 import { visit } from './browser.mjs';
 
 function keys() {
   const road = new Circuit();
-  const session = new Session(road, { mode: 'trial', level: 0 });
+  const session = new Session(road, { mode: 'trial', level: 0, gp: true });
   const seq = [];
   let braking = 0;
   session.stepHooks.push((r) => {
@@ -22,14 +23,14 @@ function keys() {
   });
   const summary = testLap(road, {
     session,
-    ticks: 30,
+    ...samples.keys,
     report(r, input) {
       const bits =
         (input.throttle ? 1 : 0) | (input.brake ? 2 : 0) | (input.steer < 0 ? 4 : input.steer > 0 ? 8 : 0);
       seq.push(bits);
     },
   });
-  assert.ok(summary.time > 143 && summary.time < 155);
+  assert.ok(summary.time > 104 && summary.time < 109);
   assert.equal(summary.hit, 0);
   seq.push(0);
   // Keep the complete eight-byte commands, including steering, gear
@@ -297,6 +298,8 @@ async function runLap(page) {
       coach: g.session?.usedCoach,
       rank: g.session.race.you.rank,
       wet: g.session.race.wet,
+      gp: g.session.race.gp,
+      items: !!g.session.race.items,
       valid: g.session.race.wet ? g.session.log.now.clean : !!g.journal.readLap(false),
       pedals: hits.braking,
       steering: hits.cornering,
@@ -319,6 +322,8 @@ async function runLap(page) {
   console.dir({ quality, seat, sky, expected: summary.time, ...end }, { depth: 4 });
   assert.equal(end.scene, 'results');
   assert.equal(end.wet, wet);
+  assert.equal(end.gp, true);
+  assert.equal(end.items, wet);
   assert.equal(end.painted, end.n);
   if (fence) assert.equal(end.completed.n, end.painted);
   if (touch) {
@@ -326,7 +331,7 @@ async function runLap(page) {
     if (quality === 'auto') assert.equal(end.compact, true);
   }
   if (wet) {
-    assert.ok(end.time > 176 && end.time < 211);
+    assert.ok(end.time > 112 && end.time < 142);
     assert.ok(end.pedals > 700);
   } else {
     assert.equal(end.time, summary.time);

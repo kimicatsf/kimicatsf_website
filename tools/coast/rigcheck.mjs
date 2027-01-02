@@ -63,6 +63,7 @@ await visit(
     await excursion('throttle', 0.95, -1, 'brake');
     await excursion('brake', -0.56, 1);
     await optional('downshift', 0);
+    await optional('fire', 2);
     await optional('upshift', 1);
     await optional('pause', 5);
     await optional('camera', 6);
@@ -135,6 +136,12 @@ await visit(
     await put({ button: 5, n: 0 });
     await put({ throttle: 0.95 });
     await page.waitForFunction(() => window.club.session.race.player.speed > 4);
+    await put({ button: 2, n: 1 });
+    await page.waitForFunction(() => {
+      const r = window.club.session.race;
+      return r.items.pockets[0].cool > r.ticks;
+    });
+    await put({ button: 2, n: 0 });
     await page.evaluate(() => (window.rig[3] = null));
     await state('paused');
     await page.evaluate(() => (window.rig[3] = window.pedals));
@@ -174,6 +181,8 @@ await visit(
       }
       game.frame = requestAnimationFrame(game.animate);
       return {
+        gp: r.gp,
+        ticks: game.session.tape.count,
         time: r.you.finish,
         impacts: r.you.impacts,
         maxError: error,
@@ -184,9 +193,11 @@ await visit(
     });
     assert.equal(lap.mode, 'sport');
     assert.ok(lap.maxError < 1e-12);
-    // Club pace over the 4.277 km mixed-surface course.
+    // This lap takes less time in the GP car. Require a wheel sample at
+    // every tick, including the time waiting for the lights to go out.
+    assert.equal(lap.gp, true);
     assert.ok(
-      lap.time > 142 && lap.time < 159 && lap.analog > 17500 && lap.braking > 1290,
+      lap.time > 103 && lap.time < 108 && lap.analog === lap.ticks && lap.braking > 1290,
       JSON.stringify(lap),
     );
     assert.equal(lap.impacts, 0);

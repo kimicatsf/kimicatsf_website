@@ -49,6 +49,7 @@ export class Driver {
     cmd.rear = cmd.fire && !!input.back;
     if (mode === 'wheel' || input.wheel) {
       this.key = this.filter = 0;
+      if (c.gp) this.digital = false;
       this.stick = axis;
       cmd.rack = axis * LOCK;
       return cmd;
@@ -62,7 +63,9 @@ export class Driver {
     // A key-up event leaves no steering key held. Keep the keyboard
     // release curve until neutral instead of switching halfway to a
     // thumbstick's faster return. An explicit new deflection takes over.
-    if (axis || !this.stick) this.digital = !!input.keys;
+    // In the GP car the yaw filter can still be unwinding when the rack
+    // input reaches zero. Keep the last active grip curve for that tail.
+    if (axis || (!c.gp && !this.stick)) this.digital = !!input.keys;
     if (this.digital) {
       // On fast straights the first part of the key travel is finer.
       // Release faster than turn-in. Keep the full lock and give back

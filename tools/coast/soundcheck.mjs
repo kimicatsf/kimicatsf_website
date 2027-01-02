@@ -15,7 +15,7 @@ const entry = `
 import {Stereo} from './coast/sound/stereo.mjs';
 import {Circuit} from './coast/core/ground.mjs';
 import {Session} from './coast/session.mjs';
-const session=new Session(new Circuit(),{mode:'prix'});
+const session=new Session(new Circuit(),{mode:'prix',gp:true,items:true});
 const stereo=new Stereo(()=>console.error('Audio setup failed'));
 stereo.attach(session);
 stereo.preload();

@@ -73,19 +73,20 @@ test('finite-rate arrow keys can drive, turn and brake for the complete lap', ()
 });
 
 test('releasing a real key follows the same ramp as a zero command from a keyboard driver', () => {
-  for (const speed of [40, 80, 110, 147, 201]) {
-    const d = new Driver(),
-      sim = new Driver();
-    const { c, tick } = rolling({ aids: { esc: true } }, speed, speed < 80 ? 2 : speed < 125 ? 4 : 6);
-    for (let i = 0; i < 120; i++) {
-      const key = Number(i < 18) - Number(i >= 72 && i < 89);
-      const a = d.sample(c, { keys: !!key, steer: key }),
-        b = sim.sample(c, { keys: true, steer: key });
-      assert.equal(a.rack, b.rack);
-      tick(a);
+  for (const gp of [false, true])
+    for (const speed of [40, 80, 110, 147, 201, 277]) {
+      const d = new Driver(),
+        sim = new Driver();
+      const { c, tick } = rolling({ gp, aids: { esc: true } }, speed, speed < 80 ? 2 : speed < 125 ? 4 : 6);
+      for (let i = 0; i < 120; i++) {
+        const key = Number(i < 18) - Number(i >= 72 && i < 89);
+        const a = d.sample(c, { keys: !!key, steer: key }),
+          b = sim.sample(c, { keys: true, steer: key });
+        assert.equal(a.rack, b.rack);
+        tick(a);
+      }
+      d.sample(c, { keys: true, steer: 1 });
+      d.sample(c, { steer: -0.53 });
+      assert.equal(d.digital, false);
     }
-    d.sample(c, { keys: true, steer: 1 });
-    d.sample(c, { steer: -0.53 });
-    assert.equal(d.digital, false);
-  }
 });

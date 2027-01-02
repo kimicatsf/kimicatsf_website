@@ -320,6 +320,9 @@
 /* Leave both pedal surfaces at their full original width. A flick from the
    accelerator reaches the pin, or the driver can tap the pin directly. */
 #driving .lever.armed {
+  /* Narrow landscape windows can make the two pedals as small as
+     53px each. Give the three controls above them their own minimum. */
+  min-width: 128px;
   gap: clamp(3px, .87vh, 9px);
   width: calc(2 * var(--width) + var(--gx));
 }

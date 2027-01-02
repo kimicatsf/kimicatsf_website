@@ -4,12 +4,13 @@ import { open, ready, wait, action } from './menu.mjs';
 import { Session } from '../../coast/session.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { testLap } from './controls.mjs';
+import { samples } from './grandprix.mjs';
 import { RUN_UP } from '../../coast/core/rewind.mjs';
 
 const road = new Circuit(),
-  session = new Session(road, { mode: 'trial' }),
+  session = new Session(road, { mode: 'trial', gp: true }),
   inputs = [];
-testLap(road, { session, ticks: 30, report: (_, cmd) => inputs.push(cmd) });
+testLap(road, { session, ...samples.keys, report: (_, cmd) => inputs.push(cmd) });
 const at = 12330;
 
 async function check(page) {

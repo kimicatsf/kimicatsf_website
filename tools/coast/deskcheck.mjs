@@ -5,11 +5,12 @@ import { action, wait, open, ready } from './menu.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { Session } from '../../coast/session.mjs';
 import { testLap } from './controls.mjs';
+import { samples } from './grandprix.mjs';
 
 const road = new Circuit();
-const drive = new Session(road, { mode: 'trial' });
+const drive = new Session(road, { mode: 'trial', gp: true });
 const inputs = [];
-testLap(road, { session: drive, ticks: 30, report: (_, command) => inputs.push(command) });
+testLap(road, { session: drive, ...samples.keys, report: (_, command) => inputs.push(command) });
 
 async function check(page) {
   const tap = (id) => action(page, id);
