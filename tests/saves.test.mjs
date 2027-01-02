@@ -58,7 +58,25 @@ test('awards use displayed milliseconds and driving milestones survive a reload'
   assert.equal(reloaded.best({ mode: 'prix', level: 0 }).time, 115);
   assert.equal(reloaded.best({ mode: 'prix', level: 2 }), null);
   assert.equal(reloaded.best({ mode: 'prix', level: 0 }, true), null);
-  assert.equal(FINISHES.length, 6);
+  assert.equal(FINISHES.length, 7);
+});
+test('the yarn livery requires a returned ball in a finished race and survives a reload', () => {
+  const local = area();
+  const book = new Journal(local);
+  const s = flag('sprint', { rank: 4 });
+  s.race.gp = true;
+  const player = { returns: 0, blocks: 3 };
+  s.race.items = { pockets: [player] };
+  assert.deepEqual(book.finish(s).unlocked, [2]);
+  assert.equal(book.choose(6), false);
+  player.returns = 1;
+  book.finish({ ...s, rewinds: 1 });
+  assert.equal(book.choose(6), false);
+  assert.deepEqual(book.finish({ ...s }).unlocked, [6]);
+  assert.ok(book.choose(6));
+  const again = new Journal(local);
+  assert.equal(again.scheme, 6);
+  assert.deepEqual(again.finish(s).unlocked, []);
 });
 test('practice contact cannot improve a clean record or grant a medal', () => {
   const j = new Journal(null),

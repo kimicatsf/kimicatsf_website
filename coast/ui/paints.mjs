@@ -27,6 +27,11 @@ const samples = [
   `<path d="M0 51 64 15V64H0Z" fill="var(--b)"/><path d="M0 41 64 5M0 46 64 10" stroke="var(--c)" stroke-width="3"/>
  <path d="M0 51 64 15" stroke="var(--d)" stroke-width="3"/>
  <path fill="var(--c)" d="M14 6l2 8 9 2-9 2-2 9-2-9-7-2 7-2Z"/><path fill="var(--d)" d="M32 4l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>`,
+  `<path fill="var(--b)" d="M-4 27 Q24 62 70 15V69H-4Z"/>
+ <path d="M-4 9Q30 32 70 2M-4 14Q30 37 70 7" stroke="var(--c)" stroke-width="2.2" fill="none"/>
+ <path d="M-6 28C7 54 30 14 12 27S17 61 35 35S80 24 67 42" stroke="var(--d)" stroke-width="4.4" fill="none"/>
+ <circle cx="36" cy="35" r="13.8" fill="var(--d)" stroke="var(--b)" stroke-width="2.6"/>
+ <path d="M24 33Q31 36 36 48M28 27Q40 33 43 45M36 30Q40 26 45 26M30 44Q30 41 32 40" fill="none" stroke="var(--c)" stroke-width="2.4"/>`,
 ];
 export function chip(finish) {
   const { id, palette } = finish;

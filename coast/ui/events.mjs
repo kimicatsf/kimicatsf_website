@@ -1,3 +1,4 @@
+import { itemLink } from './items.mjs';
 import { FIELD } from '../core/field.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { RIVALS, advance } from '../core/options.mjs';
@@ -33,14 +34,27 @@ function description(g) {
     event === 'trial' &&
     ((p.rival === 'guest' && g.guest?.tape.options.gp === false) ||
       (p.rival === 'best' && !g.journal.readLap(p.braking, p.wet, true)));
-  const info = g.journal.best({ gp: !classic, mode: event, level: p.level, wet: p.wet }, p.braking);
+  const info = g.journal.best(
+    {
+      gp: !classic,
+      items: p.items && (event === 'sprint' || event === 'prix'),
+      mode: event,
+      level: p.level,
+      wet: p.wet,
+    },
+    p.braking,
+  );
   const time = info?.time;
   let title, extra;
   if (event === 'sprint') {
-    title = 'Six on the grid. Fight your way up from last.';
+    title = p.items
+      ? 'Pick a lane. Collect a pin. Race from sixth to first.'
+      : 'Six on the grid. Fight your way up from last.';
     extra = time ? 'Best ' + timer(time) : 'Standing start';
   } else if (event === 'prix') {
-    title = 'Seven cars. Three laps on one set of tires.';
+    title = p.items
+      ? 'Seven cars. Three laps. Ten pickups per lap.'
+      : 'Seven cars. Three laps on one set of tires.';
     extra = time ? 'Best ' + timer(time) : 'Standing start';
   } else if (event === 'trial') {
     title =
@@ -131,6 +145,7 @@ export function events(g) {
  <div class="dispatch">${details(g)}</div>
  <div class="links">
  <button data-act="course">${g.map.plot()}<span>Circuit guide</span></button>
+ ${itemLink(g)}
  ${link('garage', 'garage', 'Garage')}
  </div>
  </section>`;

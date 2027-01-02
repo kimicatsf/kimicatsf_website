@@ -75,7 +75,7 @@ export async function portable() {
   );
   const head = html.slice(0, html.indexOf('<link rel="canonical"'));
   const title =
-    '<title>Kimi Coast Circuit | Offline</title>\n<link rel="icon" href="' +
+    '<title>Kimi’s Grand Prix | Offline</title>\n<link rel="icon" href="' +
     source('assets/favicon.png') +
     '">';
   const body = links(html.slice(html.indexOf('<body>'), html.indexOf('</body>')))

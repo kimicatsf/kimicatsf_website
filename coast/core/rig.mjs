@@ -1,6 +1,6 @@
 import { fit } from './gp.mjs';
 import { atan2, sin, cos, tanRack } from './scalar.mjs';
-import { hypot, TAU, wrap } from './math.mjs';
+import { hypot, TAU, wrap, smooth } from './math.mjs';
 import { orient, alignment, reaction } from './alignment.mjs';
 import { compound, tire } from './tire.mjs';
 import { residue, wornDepth } from './rubber.mjs';
@@ -141,6 +141,9 @@ export function makeCar(options = {}, gp = false) {
     steer: 0,
     staged: false,
     wake: 0,
+    snag: 0,
+    jet: 0,
+    slick: 0,
     air: bodyAir(),
     trail: freshAir(),
     hit: 0,
@@ -331,6 +334,16 @@ export function integrate(c, road, dt, sweep = null) {
   const air = aerodynamics(c, road, dt);
   let lift = air.lift;
   b[0] = air.drag;
+  if (c.jet || c.snag) {
+    // The twin nozzles act along the sprung centreline. Their thrust
+    // fades near terminal speed and shuts off on lift, brake or reverse.
+    const jet =
+      c.engine.gear > 0 && !c.staged
+        ? c.jet * c.throttle * (1 - smooth(0.01, 0.13, c.brake + c.hand)) * smooth(100, 82, c.u)
+        : 0;
+    const drag = c.snag * Math.sign(c.u) * Math.min(16400, Math.abs(c.u) * 532);
+    b[0] += jet * 6050 - drag;
+  }
   b[1] = air.side;
   b[2] = (IU - IR) * wu * wr + air.roll;
   b[3] = (IR - IF) * wr * wf + air.yaw;
@@ -345,6 +358,7 @@ export function integrate(c, road, dt, sweep = null) {
       right = w.right,
       spin = w.spin;
     if (sweep?.water) sweep.water.patch(w, dt);
+    w.slick = c.slick;
     tire(w, dt);
     updateThermal(w, spin, w.front ? air.front.speed : air.rear.speed, dt);
     w.rotation = wrap(w.rotation + dt * w.spin, TAU);

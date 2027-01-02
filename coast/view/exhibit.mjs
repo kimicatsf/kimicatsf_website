@@ -17,7 +17,7 @@ const names = ['angle', 'rise', 'ratio', 'bias', 'slant', 'pan', 'pivot', 'high'
 
 export class Exhibit {
   constructor(road, scheme = 0) {
-    this.session = new Session(road, { mode: 'free', scheme });
+    this.session = new Session(road, { mode: 'free', scheme, gp: true });
     this.scheme = scheme;
     this.look = 0;
     this.garage = false;

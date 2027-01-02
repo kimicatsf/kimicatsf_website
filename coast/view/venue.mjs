@@ -1,3 +1,4 @@
+import { RacetrackEffects } from './ordnance.mjs';
 import { CARS } from '../core/field.mjs';
 import { Downpour } from './shower.mjs';
 import { Fragments } from './fragments.mjs';
@@ -116,6 +117,7 @@ export class Venue {
       this.gulls = new WesternGulls(stage, road);
       this.clouds = new Clouds(stage, clouds);
       this.fragments = new Fragments(stage, road);
+      this.effects = new RacetrackEffects(stage, road);
       this.rain = new Downpour(stage, road, this.clouds.eddies);
     };
     await Promise.all([districts, surface()]);
@@ -208,6 +210,7 @@ export class Venue {
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     this.clouds.time = this.fragments.time = time;
+    this.effects.update(session.race, pack, time, alpha, reduced, shot);
     stage.draw(dt, time + 10);
     return pack;
   }

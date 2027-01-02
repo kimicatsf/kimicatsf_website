@@ -1,3 +1,5 @@
+import { raceItems } from './pickups.mjs';
+
 // Independent of the graphics context. A driver can change graphics
 // settings or read the controls before the first world finishes loading.
 export const SEATS = ['chase', 'low', 'driver', 'hood', 'bumper'];
@@ -37,6 +39,7 @@ export const defaults = Object.freeze({
   seat: 'chase',
   quality: 'auto',
   level: 0,
+  items: true,
   rival: 1,
   lesson: 0,
   steering: 'sport',
@@ -78,6 +81,7 @@ export function setup(mode, p, scheme) {
   return {
     mode,
     gp: true,
+    items: raceItems(mode) && p.items,
     scheme,
     level,
     steering,

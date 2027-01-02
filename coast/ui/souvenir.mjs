@@ -32,7 +32,7 @@ function mast(c, mark, repeat) {
   else lettering(c, 'Kimi', 108, 211, 197, milk, '560', -4, 'left', 'Fraunces');
   box(c, '#ae8d6e', 752, 73, 3, 151);
   lettering(c, 'San Francisco', 856, 219, 195, milk, '560', -6, 'left', 'Fraunces', 1812);
-  lettering(c, 'COAST CIRCUIT', 3020, 136, 45, foam, '650', 5.5, 'right');
+  lettering(c, 'KIMI’S GRAND PRIX', 3020, 136, 45, foam, '650', 5.5, 'right');
   lettering(c, 'PHOTO RALLY', 3020, 206, 45, milk, '650', 5.5, 'right');
   c.save();
   c.translate(3170, 0);

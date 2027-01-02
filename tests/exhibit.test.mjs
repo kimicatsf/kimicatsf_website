@@ -109,18 +109,18 @@ import { Journal } from '../coast/saves.mjs';
 import { FINISHES } from '../coast/core/club.mjs';
 
 test('the engine sheet is derived from torque at the crank and the actual mass', () => {
-  const { peak, boost, trace } = curves();
+  const { peak, boost, trace } = curves(true);
   assert.equal(peak.rpm, 6151);
   assert.equal(boost.rpm, 5000);
   assert.equal(trace[0].rpm, IDLE);
   assert.equal(trace.at(-1).rpm, MAX_RPM);
   for (let n = IDLE; n <= MAX_RPM; n++) {
-    const t = torqueAt(n);
+    const t = torqueAt(n, true);
     assert.ok(t <= boost.torque);
     assert.ok(t * n * (Math.PI / 30) <= peak.watts + 0.0001);
   }
-  assert.deepEqual(figures(true), { hp: '282 hp', twist: '260 lb-ft', mass: '1,521 lb' });
-  assert.deepEqual(figures(false), { hp: '210 kW', twist: '352 Nm', mass: '690 kg' });
+  assert.deepEqual(figures(true), { hp: '670 hp', twist: '618 lb-ft', mass: '1,521 lb' });
+  assert.deepEqual(figures(false), { hp: '500 kW', twist: '838 Nm', mass: '690 kg' });
 });
 test('garage revs match a car on the grid at every tick, then wind down without moving the display car', () => {
   const e = new Exhibit(road);
@@ -128,7 +128,7 @@ test('garage revs match a car on the grid at every tick, then wind down without 
   const test = e.test,
     c = test.car;
   const start = [c.x, c.y, c.z, ...c.wheels.map((w) => w.spin)];
-  const active = place(makeCar(), road, road.start, 0);
+  const active = place(makeCar({}, true), road, road.start, 0);
   active.staged = true;
   let highest = 0,
     ticks = 0;
@@ -154,7 +154,7 @@ test('a preview does not alter the active finish or unlock a race reward', () =>
     g.paint = finish.id;
     const screen = garage(g);
     assert.ok(screen.includes(finish.story));
-    assert.equal(screen.match(/data-paint=/g).length, 6);
+    assert.equal(screen.match(/data-paint=/g).length, FINISHES.length);
     assert.equal(screen.includes('data-act="earn"'), !journal.data.available[g.paint]);
     assert.equal(screen.includes('data-act="fit"'), !!journal.data.available[g.paint]);
     assert.equal(journal.scheme, 0);

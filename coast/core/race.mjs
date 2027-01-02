@@ -1,3 +1,5 @@
+import { raceItems, paddock, collect } from './pickups.mjs';
+import { raceItemsTick, resetPocket } from './items.mjs';
 import { bridge, exposed } from './canopy.mjs';
 import { callFlight } from './airshow.mjs';
 import { CARS } from './field.mjs';
@@ -43,7 +45,18 @@ function grid(road, players, aids, gp) {
     const slot = index ? index - 1 : players.length - 1;
     const s = road.start - 5.405 - 6 * slot;
     const lateral = players.length === 1 ? 0 : slot % 2 ? 2.18 : -2.18;
-    const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }, gp), road, s, lateral);
+    // The grid straddles a kink. Square the last car toward the open
+    // gap up the hill, so both rear boxes have a clean launch. The
+    // driver still has to turn at the first bank of pickups.
+    const heading = gp && !index && lateral ? (lateral > 0 ? 0.007 : 0.048) : 0;
+    const c = place(
+      makeCar(index ? { esc: true } : { esc: true, ...aids }, gp),
+      road,
+      s,
+      lateral,
+      0,
+      heading,
+    );
     c.entry = players[index];
     if (!index) {
       c.pane = clearScreen();
@@ -97,7 +110,7 @@ export class Race {
     this.rolling = !!this.leg?.id;
     this.seed = this.mode === 'trial' || this.leg ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
     this.players = CARS.slice(0, event.count);
-    this.gp = !!options.gp;
+    this.gp = !!(options.gp ?? options.items);
     this.wet = !!options.wet;
     this.sweep.water = this.wet ? new Sheet(road, this.gp) : null;
     this.canopy = this.wet ? bridge(road) : null;
@@ -119,6 +132,8 @@ export class Race {
     this.you = this.reports[0];
     this.order = this.reports.slice();
     rank(this.order);
+    this.items = this.gp && options.items && raceItems(this.mode) ? paddock(this) : null;
+    if (this.items) for (let i = 1; i < this.drivers.length; i++) this.drivers[i].prepareChase(this.level);
     this.notices = [];
     this.flyby = Infinity;
     this.flights = new Float64Array(roosts.length).fill(Infinity);
@@ -164,6 +179,7 @@ export class Race {
       p.d = d;
       if (laneIsFree(this.pack, c, this.road.length, p)) break;
     }
+    if (this.items) resetPocket(this, i);
     const before = c.wheels;
     place(c, this.road, s, p.d);
     if (!i) {
@@ -216,11 +232,12 @@ export class Race {
       c.aids.tc = true;
     }
     if (i && report.stalled > 6.15 * RATE && !report.finish) this.reset(i);
-    return driver.run(c, this.pack);
+    return driver.run(c, this.pack, this.items ? this.you.distance - report.distance : 0);
   }
   tick(control = zero) {
     const { pack, reports, inputs } = this;
     const lights = this.lights;
+    if (this.items) raceItemsTick(this, control.fire, control.rear);
     for (let i = 0; i < pack.length; i++) inputs[i] = this.command(i, control);
     step(pack, this.road, inputs, true, this.sweep);
     const tick = ++this.ticks;
@@ -237,7 +254,9 @@ export class Race {
         rock(c.lucky, c, DT);
       }
       if (!c.staged && !c.ghost) for (const wheel of c.wheels) this.transfer.contact(wheel);
+      const before = reports[i].distance;
       const split = reports[i].sample(c, tick);
+      if (this.items && this.live) collect(this, i, before);
       if (!split) continue;
       const finish = !!reports[i].finish;
       this.notices.push({ kind: finish ? 'finish' : 'split', i, tick, split });

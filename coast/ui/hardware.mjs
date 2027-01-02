@@ -8,6 +8,7 @@ const names = {
   upshift: 'Shift up',
   downshift: 'Shift down',
   hand: 'Handbrake',
+  fire: 'Use item / swat',
   back: 'Look back',
   camera: 'View',
   reverse: 'Reverse',

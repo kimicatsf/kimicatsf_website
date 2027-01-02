@@ -6,6 +6,8 @@ import { action, chequer, link, timer, gap, rate, unit, icon } from './kit.mjs';
 import { rivalName } from './events.mjs';
 import { utilities } from './home.mjs';
 import { medals } from './atlas.mjs';
+import { charm } from './charms.mjs';
+import { LASER, GUARD, YARN } from '../core/pickups.mjs';
 
 const places = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
 
@@ -35,10 +37,12 @@ function subtitle(g) {
 function earns(g) {
   const ids = g.report.unlocked;
   if (!ids.length) return '';
+  const names = ids.map((i) => FINISHES[i].name);
+  const title = ids.length > 1 ? names.at(-1) + ' + ' + (ids.length - 1) + ' more' : names[0];
   const colors = ids.map((i) => '<i style="--coat:#' + FINISHES[i].palette[0] + '"></i>').join('');
-  return `<button class="earn" data-act="new-paint">
+  return `<button class="earn" data-act="new-paint" title="${names.join(', ')}">
    <span class="swatches">${colors}</span><span><small>${ids.length === 1 ? 'Paint unlocked' : 'New in the garage'}</small>
-   <strong>${ids.map((i) => FINISHES[i].name).join(' &amp; ')}</strong></span>${icon('right')}</button>`;
+   <strong>${title}</strong></span>${icon('right')}</button>`;
 }
 
 export function classification(g) {
@@ -86,6 +90,18 @@ function readings(g) {
     <h3>${r.leg.name}</h3>
     ${medals(t, b.tier, pb)}
     <p>${!b.clean ? 'Keep a tire on the track and avoid contact for a medal.' : b.tier === 3 ? 'You have a medal in ' + g.journal.medals + ' of 9 runs.' : (b.time - t[b.tier + 1]).toFixed(3) + ' s to ' + MEDALS[b.tier + 1] + '. ' + (r.wet ? r.leg.rain : r.leg.tip)}</p></div>`;
+  }
+  if (r.items) {
+    const pocket = r.items.pockets[0];
+    const score = (id, n, title) => `<span>${charm(id)}<b>${n}</b> ${title}${n === 1 ? '' : 's'}</span>`;
+    return (
+      classification(g) +
+      `<p class="tally">
+       ${score(LASER, pocket.hits, 'hit')}
+       ${score(GUARD, pocket.blocks - pocket.returns, 'block')}
+       ${score(YARN, pocket.returns, 'swat')}
+      </p>`
+    );
   }
   if (r.mode !== 'trial') return classification(g);
   const ref = s.target,
@@ -137,7 +153,7 @@ export function finish(g) {
   return `<section class="screen podium">
   <header class="bar">${link('abandon', 'home', 'Main menu')}${utilities(p, false)}</header>
   <div class="banner" data-scroll>
-   <p class="eyebrow">${chequer} ${EVENTS[r.mode].name}${r.wet ? ' · Rain' : ''} &nbsp;·&nbsp; ${sub}${b.coach ? ' &nbsp;·&nbsp; Coach' : ''}</p>
+   <p class="eyebrow">${chequer} ${EVENTS[r.mode].name}${r.items ? ' · Items' : ''}${r.wet ? ' · Rain' : ''} &nbsp;·&nbsp; ${sub}${b.coach ? ' &nbsp;·&nbsp; Coach' : ''}</p>
    <h2>${headline(g)}</h2>
    <p class="total"><strong>${timer(b.time, !!r.leg)}</strong> <span>${subtitle(g)}</span></p>
    ${readings(g)}
@@ -150,7 +166,7 @@ export function finish(g) {
 
 export function resultAction(g, name) {
   if (name === 'choose-event' || name === 'choose-run' || name === 'new-paint') {
-    const paint = g.report.unlocked[0];
+    const paint = g.report.unlocked.at(-1);
     g.event = g.mode;
     g.leave();
     if (name === 'new-paint') {

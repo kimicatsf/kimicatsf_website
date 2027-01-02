@@ -1,3 +1,4 @@
+import { itemLink } from './items.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 import { LESSONS } from '../core/lessons.mjs';
@@ -26,13 +27,13 @@ export function prepare(g) {
 export function lost(g) {
   return `<section class="screen left-menu">
  <div class="menu-pages">
- <p class="eyebrow">${bands} Kimi Coast Circuit</p>
+ <p class="eyebrow">${bands} Kimi’s Grand Prix</p>
  <h2>${g.failTitle}</h2>
  <p>${safe(g.failText)}</p>
  ${action('retry', 'Try again', 'data-default')}
  ${strip('lite', 'tune', 'Reload in Lite')}
  <a class="link" href="race-classic.html">Play the 2D classic</a>
- <a class="link" href="race-arcade.html">Kimi Grand Prix</a>
+ <a class="link" href="race-arcade.html">Grand Prix Arcade</a>
  <a class="link" href="index.html">Back to Kimi</a>
  </div>
  </section>`;
@@ -60,6 +61,7 @@ export function pause(g) {
  ${r.mode === 'free' ? link('rally', 'scope', 'Photo rally') : ''}
  ${link('photo', 'camera', 'Photo mode')}
  ${session.log.laps.some((l) => l.duration > 0) ? link('data', 'graph', 'Lap data') : ''}
+ ${r.items ? itemLink(g, true) : ''}
  ${link('controls', 'wheel', 'Controls')}
  ${link('settings', 'tune', 'Settings')}
  ${link('quit', 'exit', 'Leave event')}

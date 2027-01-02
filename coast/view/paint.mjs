@@ -193,7 +193,7 @@ void main() {
     }
     if(m==0.) {
       base=carPaint(pos,aa);
-      if(entrant==1||entrant==6||entrant==7||edition==2||edition==5){
+      if(entrant==1||entrant==6||entrant==7||edition==2||edition==5||edition==6){
         // Sunny's double glitter and the two metallic entries.
         vec2 flakes=texture2D(surfaceGrain,vec2(pos.x+.89*pos.z,pos.y-.48*pos.z)*11.).rg;
         float twinkle=smoothstep(.74,.96,flakes.r+.14*flakes.g);

@@ -1,4 +1,4 @@
-// Six freckles, six cars in the same homologation. A change of finish
+// Seven liveries on one car. A change of finish
 // has no effect on the car, its mass, gearing, wheels or downforce.
 import { FIELD } from './field.mjs';
 
@@ -43,6 +43,13 @@ export const FINISHES = [
     goal: 'Earn a medal in all nine short runs.',
     story: 'Look up at the Ferry Building. Our clock got as far as 7:07 and decided to stay there.',
   },
+  {
+    name: 'Cat’s Cradle',
+    tag: 'Honey',
+    palette: ['F4B74F', '35231F', 'FFF6E5', 'EC7893', 'F6C777'],
+    goal: 'Swat yarn back with an empty slot and finish the race.',
+    story: 'Seven loops of yarn, two racing stripes and a very pleased cat. Trace the thread over each sidepod.',
+  },
 ].map((item, id) => Object.freeze({ ...item, id }));
 
 // Kiki Dee’s actual finish is gold. Keep scoring and the time on screen
@@ -75,7 +82,9 @@ export function cleanRun(session) {
 }
 export function keyFor(r, coach) {
   const family = r.leg ? 'nine.' + r.leg.id : r.mode === 'trial' ? 'trial' : r.mode + '.' + r.level;
-  return (r.gp ? 'gp.' : '') + family + (r.wet ? '.wet' : '') + (coach ? '.coach' : '');
+  return (
+    (r.gp ? 'gp.' : '') + (r.items ? 'items.' : '') + family + (r.wet ? '.wet' : '') + (coach ? '.coach' : '')
+  );
 }
 export function finishSummary(session) {
   if (session.replay || !session.race.finished) return null;
@@ -106,5 +115,6 @@ export function discoveries(session, report, stamps) {
   if (report.beaten && report.mode === 'trial' && session.targetEntry === 1) rewards.push(3);
   if (report.win) rewards.push(4);
   if (stamps.length === 9 && stamps.every((t) => t > 0)) rewards.push(5);
+  if (session.race.items?.pockets[0].returns > 0) rewards.push(6);
   return rewards;
 }

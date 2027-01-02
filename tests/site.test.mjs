@@ -16,7 +16,7 @@ test('the game, menu, album, sitemap and sharing artwork agree', () => {
   ];
   const game = graph.find((item) => item['@type'] === 'WebPage').mainEntity;
   assert.equal(game.url, target);
-  assert.equal(game.name, 'Kimi Coast Circuit');
+  assert.equal(game.name, 'Kimi’s Grand Prix');
   assert.ok(game.isAccessibleForFree);
   assert.equal(game.image, 'https://kimicatsf.com/assets/share/coast.jpg');
   assert.equal(shell.match(/<meta property="og:image" content="(.+?)"/)[1], game.image);

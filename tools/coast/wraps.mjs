@@ -1,4 +1,4 @@
-// Five wraps fitted to the unrolled sidepod chart in studio/pods.py.
+// Six wraps fitted to the unrolled sidepod chart in studio/pods.py.
 // The letterbox over the intercooler spans x=1510…2990, y=544…952.
 // Left and right shapes reverse, but the wordmark stays readable.
 import { render, rect, group, cheek } from './vector.mjs';
@@ -297,10 +297,55 @@ function midnight([body, ink, jade, rose]) {
   return a;
 }
 
+// Seven loose loops between the nose and a ball of yarn. The letterbox
+// stays dark so the cream wordmark can be read at the end of the straight.
+function cradle([honey, dark, milk, pink]) {
+  const light = '#FFD586',
+    red = '#AB394F',
+    deep = '#623336',
+    jade = '#A5CFBD';
+  const ridge = 'M-40 617C730 833 1240 433 2030 465S3237 601 3717 353Q4100 110 4460 177';
+  const sill = 'M-40 795C617 1030 1600 929 2260 992S3412 1136 4450 487';
+  let a = coat(honey);
+  a += band(ridge, light, 196, -117) + band(ridge, dark, 26, -165) + band(ridge, milk, 51, -105);
+  a += low(ridge, dark) + band(ridge, dark, 15);
+  a += low(sill, deep) + band(sill, pink, 53) + band(sill, milk, 14, 67);
+  a += low('M-40 1084Q789 953 1410 1093T4435 710', honey);
+  const loops =
+    'M-20 528 C65 487 337 763 428 440 C480 260 302 280 307 448 C315 648 722 785 830 435 C962 11 620 106 622 336 C629 655 1408 597 1392 301 C1377 78 1128 122 1146 291 C1175 542 1910 327 1871 161 C1848 62 1718 77 1717 169 C1716 369 2394 256 2519 303 C2814 414 2879 89 2693 105 C2490 126 2587 489 3100 365 C3432 283 3235 67 3144 199 C3096 268 3084 580 3455 564 C4149 541 3959 179 3809 330 C3692 449 3872 723 4264 562 L4470 479';
+  a += stroke(loops, dark, 56) + stroke(loops, pink, 34) + band(loops, milk, 6, -8);
+  const gleam = (x, y, w, c) =>
+    group(x, y, fill('M0 -57Q2 -4 45 0Q3 3 0 56Q-4 3 -45 0Q-4 -4 0 -57', c), 'scale(' + w + ')');
+  a +=
+    gleam(985, 325, 1.47, milk) +
+    gleam(1042, 249, 0.54, dark) +
+    gleam(2927, 211, 1.04, milk) +
+    gleam(3928, 739, 1.32, jade);
+  a += group(1130, 632, cheek(244, 155, milk), 'rotate(-6)');
+  const ball =
+    dot(0, 0, 250, dark) +
+    dot(0, 0, 232, milk) +
+    dot(0, 0, 212, pink) +
+    fill('M-201 65Q-28 155 138 -160Q246 -55 194 88Q146 210 15 211Q-153 209 -201 65', red) +
+    stroke('M-155 -122Q19 -78 104 162 M-116 -171Q52 -120 147 119 M-194 -64Q-24 -24 49 187', deep, 27) +
+    stroke('M-153 -133Q21 -89 106 151 M-110 -179Q62 -131 155 106 M-195 -76Q-26 -37 51 177', milk, 10) +
+    stroke(
+      'M-176 25Q-133 46 -88 122 M-108 151Q-88 172 -57 182 M23 -154Q66 -171 106 -168 M68 -109Q114 -126 153 -120 M104 -65Q156 -88 187 -65',
+      deep,
+      19,
+    ) +
+    stroke('M-174 5Q-90 45 -34 178 M-127 84Q-103 119 -62 130 M26 -154L38 -157 M87 -114L123 -120', pink, 13);
+  a += group(3492, 504, ball, 'rotate(11)');
+  a += gleam(3322, 341, 1.36, milk) + gleam(3735, 359, 0.77, milk);
+  return a;
+}
+
+const wraps = [sea, rosettes, fetch, gate, midnight, cradle];
+if (wraps.length + 1 !== FINISHES.length) throw Error('Missing livery art');
 render(
   2048,
-  2560,
-  [sea, rosettes, fetch, gate, midnight]
+  512 * wraps.length,
+  wraps
     .map((draw, id) => {
       const palette = FINISHES[id + 1].palette.map((c) => '#' + c);
       return group(

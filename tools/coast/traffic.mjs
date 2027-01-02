@@ -3,17 +3,29 @@
 import { Race, TRIAL_SEED } from '../../coast/core/race.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { METRICS } from '../../coast/core/formula.mjs';
-import { DT } from '../../coast/core/step.mjs';
+import { DT, RATE } from '../../coast/core/step.mjs';
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads';
 function trial(road, mode, level, seed, firstLap) {
-  const r = new Race(road, { mode, level, seed, gp: process.env.GP === '1', wet: process.env.WET === '1' });
+  const r = new Race(road, {
+    mode,
+    level,
+    seed,
+    gp: process.env.GP === '1',
+    items: process.env.ITEMS === '1',
+    wet: process.env.WET === '1',
+  });
   const laps = firstLap ? 1 : r.laps;
   const field = r.players.map(() => ({ edge: 0, hit: 0, peak: 0, at: 0 }));
   const driver = r.drivers[0];
   driver.grid = r.player.frame.d;
   const full = { throttle: 1 };
   while (r.time < (r.wet ? 268 : 223) * laps && !r.reports.every((t) => t.times.length >= laps)) {
-    r.tick(r.live ? driver.run(r.player, r.pack) : full);
+    const input = r.live ? driver.run(r.player, r.pack) : full;
+    if (r.items) {
+      const p = r.items.pockets[0];
+      input.fire = !!p.held && r.ticks - p.since >= RATE;
+    }
+    r.tick(input);
     for (const [j, c] of r.pack.entries()) {
       const stats = field[j];
       if (Math.abs(c.frame.d) > c.frame.half - METRICS.width * 0.5) stats.edge += DT;
@@ -30,6 +42,7 @@ function trial(road, mode, level, seed, firstLap) {
     impacts: t.impacts,
     wall: t.wall,
     recovered: t.recovered,
+    ...(r.items ? { items: r.items.pockets[i] } : {}),
     ...field[i],
   }));
   return { mode, level, seed, laps, wet: r.wet, results };

@@ -1,4 +1,4 @@
-# Kimi Coast Circuit · Formula 77
+# Kimi’s Grand Prix
 
 [Drive the No. 77 single-seater](../race.html) through a San Francisco drawn on Kimi’s cheek. Press **Start Sprint** or Enter. Hold the throttle while the red lights come on. The grid holds your car until the lights go out. Tap left through the first bend. Start braking in a straight line on the approach to Fort Point, ease off as you turn right and add power as you straighten the wheel.
 
@@ -9,7 +9,8 @@
 | Accelerate | W or ↑ | Right trigger |
 | Brake | S or ↓ | Left trigger |
 | Steer | A and D or ← and → | Left stick or D-pad |
-| Handbrake | Space | A |
+| Use item or swat | Space or J | A |
+| Handbrake | Shift | D-pad down |
 | Select reverse or drive after stopping | R | Y |
 | Shift down or up | Q or E | Left or right bumper |
 | Look left, right or back | Z, X or B | Right stick or B |
@@ -26,9 +27,28 @@ The guide shows the line and where to brake. It leaves both pedals and steering 
 
 To retry a corner, press **T** during a run or choose **Pause → Rewind**. Pick a point in the last 18 seconds. Use the half-speed preview to judge the approach. **Drive from here** plays the last two seconds before that point at normal speed. Get your steering and pedals ready while the timer counts down. You take control when **Drive** appears. The whole run becomes practice, so it can’t set records, earn medals or unlock liveries. Watching a preview and backing out leaves your run intact.
 
+## Race items
+
+Sprint and Grand Prix start with items on. Open **Items** on the main menu or Events page for swat practice and the on/off switch. Time Trial, Nine Lives and Free Drive always run without items. Best times are separate for each setup.
+
+Look below the standings to see the next three pins in road order. Pick a lane and drive through a pin. Each car gets one choice at each of ten locations per lap. Spend your pickup before the next group to free up the slot. Cars well behind get extra chances at Zoomies.
+
+Use **Space** or **J** on the keyboard, **A** on a standard pad or the assigned wheel button. On a phone, **tap the item** or **flick up from the throttle** and slide back down to the pedal. You can steer throughout. Hold the rear view while firing to aim yarn or a beam backward. With items off, Space and A also work as handbrakes.
+
+| Pin | How to use it |
+| --- | --- |
+| Yarn Ball | Launch at the named rival. The yarn follows bends but loses its aim in the last few metres. |
+| Zoomies | Open the throttle for extra thrust. Lift or brake to stretch the charge across a corner. |
+| Bubble | Block one attack within six seconds. An incoming ball bounces back. |
+| Milk Slick | Drop a slippery patch on the road behind you. Try the exit of a tight bend. |
+| Purr Pulse | Catch several cars within 44 metres. The wave clears nearby milk and yarn. |
+| Red Dot | Line up two or more rivals and sweep a beam through their lane. |
+
+With an empty slot, press the same button **just before yarn reaches you**. The paw is up for 0.45 seconds and needs 1.75 seconds between attempts. Swat a ball back and finish a race without a rewind to unlock **Cat’s Cradle** in the garage. Brief protection after a hit keeps the pack from trapping you. You can always work the wheel and pedals.
+
 ## Take the wheel
 
-Choose **Events → Moments**. Try [passing Sunny on the final climb](../race.html#drive=sprint.7896), [turning onto gravel in the rain](../race.html#drive=wet.5382) or [braking under the bridge to catch Oscar](../race.html#drive=onboard.840). These runs use the original steering, throttle and brake inputs. The traffic, tires and road are already in motion when you join.
+Choose **Events → Moments**. Try [batting Bravo’s yarn back at Point Bonita](../race.html#drive=yarn.3645) or revisit the earlier Formula 77 car by [passing Sunny on the final climb](../race.html#drive=sprint.7896), [turning onto gravel in the rain](../race.html#drive=wet.5382) or [braking under the bridge to catch Oscar](../race.html#drive=onboard.840). These runs replay the original controls, including when to fire. The traffic, tires and road are already in motion when you join.
 
 Move the timeline anywhere from lights out to half a second before the finish. Space previews the approach. The gold marker takes you back to the selected moment. Press C to choose a driving view. Select **Drive from here** and set your steering and pedals during the two-second countdown. Choose **Pause → Retry moment** for another try at the same spot. All three runs are practice, so your records and rewards stay as they are.
 
@@ -83,11 +103,13 @@ Finish a clean Time Trial and open **Lap cards** to save your run as a picture. 
 
 ## How the car works
 
-No. 77 is a fictional 690 kg open-wheel racer. A 2.0 L turbocharged inline-four drives the rear wheels through a six-speed sequential gearbox and a limited-slip differential. The front tires are narrower. They do the steering and take most of the braking force. Open **Garage → Engine** to see the power curve. Hold the throttle there to hear the launch limiter.
+No. 77 is a fictional 690 kg open-wheel racer. A 500 kW (670 hp) 2.0 L turbocharged inline-four drives the rear wheels through a six-speed sequential gearbox and a limited-slip differential. The front tires are narrower. They do the steering and take most of the braking force. Open **Garage → Engine** to see the power curve. Hold the throttle there to hear the launch limiter.
 
 Switch from **Chase** to **T-cam** to hear the intake above the driver. In **Cockpit**, listen for the gearbox under the engine note. A downshift changes its pitch even if the road speed barely changes. Idle in the garage and listen for Kimi’s purr.
 
 Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, the differential and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
+
+The GP tune adds tire grip, stiffer springs, stronger brakes and taller gearing. Lap cards from Formula 77 keep the earlier car for both drivers.
 
 Downforce increases with airspeed. In a long braking zone, ease off as speed falls. The wings have less air passing over them, so the tires have less load to work with. The gravel section adds a different challenge. Brake before the loose surface, give yourself a longer run to the corner and unwind the steering before asking the rear tires to accelerate hard.
 

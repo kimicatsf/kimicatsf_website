@@ -43,6 +43,11 @@ function skip(name, sign) {
  <span>5</span></button>`;
 }
 function handoverHint(g) {
+  if (g.review?.source?.race.items) {
+    if (touches(g)) return 'Flick up to fire · Tap paw to swat';
+    if (g.device === 'pad') return 'RT throttle · A to fire or swat';
+    return 'W throttle · Space to fire or swat';
+  }
   if (touches(g)) return 'Slide to steer · Hold a pedal';
   if (g.device === 'pad') return 'Left stick to steer · RT gas · LT brake';
   if (g.device === 'wheel') return 'Use the wheel and pedals';

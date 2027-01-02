@@ -16,13 +16,13 @@ export function about(g) {
       ${sill}
      </article>
      <div class="credits">
-      <p class="eyebrow">Kimi Coast Circuit</p>
+      <p class="eyebrow">Kimi’s Grand Prix</p>
       <h3>On the grid</h3>
       <p>Kimi’s parents, Sunny and Kiki Dee, race in Time Trial. Listen to No.&nbsp;77 at idle. That’s his real purr in the engine.</p>
       <p class="sources">Built with Three.js and meshoptimizer. Photography and textures from Poly Haven. Set in Fraunces and DM Sans. Crowd and gull sounds made with OpenAI Sound.</p>
       <nav aria-label="More from Kimi">
        <a href="about.html">Meet Kimi ${icon('arrow', 'end')}</a>
-       <a href="race-arcade.html">Kimi Grand Prix ${icon('arrow', 'end')}</a>
+       <a href="race-arcade.html">Grand Prix Arcade ${icon('arrow', 'end')}</a>
        <a href="race-classic.html">Classic race · 2D ${icon('arrow', 'end')}</a>
       </nav>
      </div>

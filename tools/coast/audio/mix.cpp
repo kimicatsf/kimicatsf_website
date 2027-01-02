@@ -8,6 +8,7 @@
 #include "echo.h"
 #include "harbour.h"
 #include "master.h"
+#include "toys.h"
 
 struct Bus {
   Powertrain engine;
@@ -20,6 +21,7 @@ struct Bus {
   Room room;
   Bay bay;
   Master master;
+  Toys toys;
   Neighbours traffic;
   Travel exterior;
   Knob mounted;
@@ -37,6 +39,7 @@ struct Bus {
     room.init();
     bay.init();
     master.init();
+    toys.init();
     first = true;
   }
   void play(const Frame &f, float *l, float *r, int n) {
@@ -58,6 +61,7 @@ struct Bus {
     gale.set(f, dt * itof(n));
     cabin.set(f, dt * itof(n));
     crunch.set(f.car[0], dt * itof(n));
+    toys.set(f);
     for (int i = 0; i < n; i++) {
       engine.sample();
       Pair dry = mic.sample(f, engine);
@@ -84,6 +88,7 @@ struct Bus {
       room.add(out);
       if (f.scenery)
         bay.line.add(out, f.effects);
+      toys.add(out, f);
       master.sum(out);
       l[i] = f.game * out.l;
       r[i] = f.game * out.r;

@@ -21,7 +21,7 @@ export class Feedback {
     this.strong = this.weak = this.left = this.right = this.absTime = 0;
     this.gear = 0;
   }
-  tick(c) {
+  tick(c, race) {
     const engine = c.engine;
     const motion = smooth(0.8, 9, c.speed);
     let knock = 0,
@@ -84,6 +84,32 @@ export class Feedback {
     this.weak = max(this.weak * 0.688, sat(texture));
     this.left = max(this.left * 0.661, sat(arrest));
     this.right = max(this.right * 0.777, sat(spin + rev));
+    if (race?.items) this.pins(race.items.events, race.ticks);
+  }
+
+  // The light key of an enamel pickup, the recoil of a launch, then
+  // a double tap for a swat that connects. Leave the triggers for tire
+  // slip. A clean race never submits any of these effects.
+  pins(events, tick) {
+    for (let j = events.length - 1; j >= 0; j--) {
+      const e = events[j],
+        age = tick - e.tick;
+      if (age > 21) break;
+      if (age < 0 || (e.i && e.who !== 0)) continue;
+      if (e.type === 'return' && !e.i && age >= 13 && age < 19) {
+        this.weak = max(this.weak, 0.54);
+      }
+      if (age > 6) continue;
+      if (e.type === 'hit') {
+        this.strong = max(this.strong, e.i ? 0.21 : 0.54);
+        this.weak = max(this.weak, e.i ? 0.31 : 0.29);
+      } else if (!e.i) {
+        if (e.type === 'take') this.weak = max(this.weak, 0.27);
+        if (e.type === 'cast') this.strong = max(this.strong, 0.29);
+        if (e.type === 'block' || e.type === 'return') this.weak = max(this.weak, 0.54);
+        if (e.type === 'swat') this.weak = max(this.weak, 0.16);
+      }
+    }
   }
   stop() {
     if (!this.running) return;

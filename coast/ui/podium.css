@@ -167,6 +167,36 @@
   margin: 0.8em 0.5em 0.06em;
   font-size: var(--small);
 }
+.tally,
+.tally span {
+  display: flex;
+  align-items: center;
+}
+.tally {
+  margin: 0.85em 0.24em 0.1em;
+  justify-content: space-between;
+  gap: 0.4em;
+  font-size: clamp(11px, min(var(--small), 1.08vw), 18px);
+  font-weight: 575;
+  white-space: nowrap;
+  color: var(--ghost);
+}
+.tally span {
+  gap: 0.34em;
+}
+.tally b {
+  color: var(--milk);
+  font-weight: 760;
+}
+.tally svg {
+  width: 1.55em;
+  height: 1.55em;
+}
+@media (max-aspect-ratio: 11/10) {
+  .tally {
+    font-size: clamp(11px, 3.35vw, 16px);
+  }
+}
 .temporary {
   display: block;
   color: var(--honey);
@@ -288,7 +318,7 @@
 @media (max-height: 498px) and (aspect-ratio>1.06) {
   .podium {
     --side: 3vw;
-    --ticket: min(40vw, 23.5rem);
+    --ticket: min(43vw, 23.5rem);
     --roof: 8px;
     --foot: 45px;
     --foot-gap: 8px;
@@ -566,6 +596,22 @@
   }
 }
 @media (max-height: 347px) and (aspect-ratio>1.06) {
+  .banner:has(.tally) .eyebrow {
+    display: none;
+  }
+  .banner:has(.tally) h2 {
+    margin: 0 0 0.07em;
+  }
+  .banner:has(.tally) .total {
+    margin-bottom: 0.15em;
+  }
+  .banner:has(.tally) .tally {
+    margin: 0.32em 0 0;
+  }
+  .banner:has(.tally) .tally svg {
+    width: 1.15em;
+    height: 1.15em;
+  }
   .podium :is(th, td) {
     padding-block: 0.097em;
   }

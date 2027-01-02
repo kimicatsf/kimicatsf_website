@@ -6,7 +6,7 @@ import { action, button, icon, bands, roll, two } from './kit.mjs';
 import { utilities, skyControl } from './home.mjs';
 import { rack } from './paints.mjs';
 import { KITTEN, steers, turns, LOOKS as views } from '../core/options.mjs';
-const spec = curves();
+const spec = curves(true);
 export const plotX = (rpm) => (rpm / 8000) * 320;
 const point = (rpm, ratio) => plotX(rpm).toFixed(1) + ' ' + (83 - 77 * ratio).toFixed(1);
 const curve = (k) =>
@@ -63,11 +63,18 @@ function options(g) {
   const { name, story, goal } = FINISHES[paint];
   const chosen = paint === journal.scheme;
   const locked = !journal.data.available[paint];
-  const step = paint === 5 ? 'Choose a run' : paint === 3 ? 'Chase Sunny' : 'Start Sprint';
+  const step =
+    paint === 6
+      ? 'Start item Sprint'
+      : paint === 5
+        ? 'Choose a run'
+        : paint === 3
+          ? 'Chase Sunny'
+          : 'Start Sprint';
   const apply = chosen ? 'Keep livery' : 'Use livery';
   return `<div class="coat">
  <div class="sample-heading">
- <h3>${name}</h3><span>${two(paint + 1)} / 06</span>
+ <h3>${name}</h3><span>${two(paint + 1)} / ${two(FINISHES.length)}</span>
  </div>
  ${rack(g)}
  <p class="story">${story}</p>
@@ -171,7 +178,8 @@ export function garageAction(g, name, node) {
         g.p.rival = 1;
         g.write();
       }
-      g.launch(g.paint === 3 ? 'trial' : 'sprint');
+      if (g.paint === 6) g.launch('sprint', undefined, true);
+      else g.launch(g.paint === 3 ? 'trial' : 'sprint');
     }
   } else if (name === 'pet') pet(g);
   else if (name === 'straighten') {

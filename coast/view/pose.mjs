@@ -102,6 +102,10 @@ export function interpolatePose(road, out, a, b, t) {
   out.engine.charge = b.engine.charge;
   if (a.engine.shiftNumber !== b.engine.shiftNumber) out.engine.shifting = b.engine.shifting;
   out.engine.revCut = b.engine.revCut;
+  out.gp = b.gp;
+  out.jet = mix(a.jet || 0, b.jet || 0, t);
+  out.snag = mix(a.snag || 0, b.snag || 0, t);
+  out.slick = mix(a.slick || 0, b.slick || 0, t);
   out.staged = b.staged;
   out.ghost = b.ghost;
   out.hidden = b.hidden;

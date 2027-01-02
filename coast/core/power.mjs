@@ -20,10 +20,10 @@ export const ratioFor = (gear, gp = false) => GEARS[Math.max(gear, 0)] * finalDr
 
 // Brake torque curve (N m) at full boost, sampled every 1,000 rpm.
 const curve = [88, 124, 211, 288, 341, 352, 334, 281, 227, 118];
-export function torqueAt(rpm) {
+export function torqueAt(rpm, gp = false) {
   const r = clamp(rpm * 0.001, 0, 8.999),
     i = r | 0;
-  return mix(curve[i], curve[i + 1], r - i);
+  return mix(curve[i], curve[i + 1], r - i) * (gp ? GP.torque : 1);
 }
 
 // At constant road speed, one gear higher trades multiplication for
@@ -211,7 +211,7 @@ export function drive(car, dt) {
   const limit = car.staged ? LAUNCH_RPM : e.gear < 0 ? 4250 : MAX_RPM;
   if (e.rpm > limit) e.revCut = true;
   if (e.rpm < limit - 245) e.revCut = false;
-  const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc);
+  const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc) * (1 - 0.89 * (car.snag || 0));
   const changing = e.shifting > 0;
   const engage = car.staged ? 0 : smooth(0.115, 0, e.shifting);
   const blip = changing && e.shiftDirection < 0 && e.gear > 0 && e.rpm < speedRpm - 120;
@@ -225,7 +225,7 @@ export function drive(car, dt) {
   const drag = 11.1 + 0.0063 * e.rpm;
   const idle = clamp((IDLE - e.rpm) * 0.78 + drag, -6, 182);
   const fire =
-    combustion * (torqueAt(e.rpm) * (car.gp && e.gear > 0 ? GP.torque : 1) * (0.61 + 0.39 * e.boost) + drag);
+    combustion * (torqueAt(e.rpm, car.gp && e.gear > 0) * (0.61 + 0.39 * e.boost) + drag);
   e.torque = Math.max(fire, idle) - drag;
   e.load = combustion;
   const free = e.omega + (e.torque * dt) / JE;

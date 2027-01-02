@@ -1,4 +1,4 @@
-# Kimi Coast Circuit
+# Kimi’s Grand Prix
 
 The No. 77 Formula car and the course are original work for this site. The [cheek](../assets/kimi-cheek-tile.svg), the [two sevens](../assets/kimi-single-seater.svg), [face](../assets/kimi-small-color.svg) and [wordmark](../assets/kimi-primary-color.svg) come from Kimi’s artwork. The family entries follow the [pedigree](../pedigree-data.js). The two sevens on Kimi’s car come from his July 7 birthday. The other race numbers and the car specifications are fictional.
 

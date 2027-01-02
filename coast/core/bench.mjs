@@ -7,9 +7,9 @@ import { controls, DT, SUBSTEPS } from './step.mjs';
 import { MAX_RPM, IDLE, torqueAt, drive, makeEngine } from './power.mjs';
 import { TAU, clamp } from './math.mjs';
 
-export function curves() {
+export function curves(gp = false) {
   const sample = (rpm) => {
-    const torque = torqueAt(rpm);
+    const torque = torqueAt(rpm, gp);
     return { rpm, torque, watts: ((rpm * TAU) / 60) * torque };
   };
   const trace = [];

@@ -39,6 +39,11 @@ export function compound(wheel) {
     load *
     mix(mix(wheel.front ? 19.74 : 20.57, wheel.front ? 6.72 : 6.98, gravel), 4.75, shoulder);
   if (wheel.gp) gpCompound(wheel, gravel, shoulder);
+  if (wheel.slick) {
+    wheel.adhesionX *= 1 - 0.385 * wheel.slick;
+    wheel.adhesionY *= 1 - 0.248 * wheel.slick;
+    wheel.stiffY *= 1 - 0.197 * wheel.slick;
+  }
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
   // On hard ground the rubber compound limits force. On loose ground
   // the strength of the shearing gravel accounts for more of the limit.

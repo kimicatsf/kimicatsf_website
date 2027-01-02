@@ -43,6 +43,15 @@ vec3 carPaint(vec3 p,float aa) {
     float stitches=ribbon(repeat-.125,.047,aa*3.14);
     base=mix(base,accent,stitches*smoothstep(.76,1.21,s)*(1.-smoothstep(1.58,1.924,s)));
     base=mix(base,contrast,ribbon(edge+.036,.015,aa));
+  }else if(edition==6) {
+    // Braided stripes leave a clear patch for the two sevens.
+    float strand=.062*sin((s-.57)*5.25);
+    float l=p.x-strand, r=p.x+strand;
+    base=mix(base,trim,ribbon(edge,.006,aa));
+    base=mix(base,contrast,ribbon(l,.013,aa));
+    base=mix(base,trim,ribbon(r,.022,aa));
+    base=mix(base,accent,ribbon(r,.013,aa));
+    base=mix(base,contrast,ribbon(l,.013,aa)*smoothstep(.8,.87,cos((s-.57)*5.25)));
   }else if(entrant==6 || edition==5) {
     base=mix(base,accent,ribbon(p.x+.063,.017,aa));
     base=mix(base,contrast,ribbon(p.x-.052,.012,aa));
@@ -81,10 +90,10 @@ vec3 lidPaint(vec3 p,vec3 milk,float panel,float aa) {
   vec3 glaze=mix(milk,enamel,mix(tint,.936,max(lower,top)));
   // A crop of the matching sidepod print fits between the ears.
   // It disappears below the back blade and has its own pinstripe.
-  float center=edition==5?.734:edition==4?.684:edition==3?.792:edition==2?.291:.562;
+  float center=edition==6?.791:edition==5?.734:edition==4?.684:edition==3?.792:edition==2?.291:.562;
   vec2 uv=vec2(center+p.x*1.927,.411+(p.z-.064)*7.71);
   uv=clamp(uv,vec2(.003),vec2(.997));
-  vec3 art=pow(texture2D(skins,vec2(uv.x,1.-(float(edition-1)+uv.y)*.2)).rgb,vec3(2.2));
+  vec3 art=pow(texture2D(skins,vec2(uv.x,1.-(float(edition-1)+uv.y)/6.)).rgb,vec3(2.2));
   float d=length(vec2(p.x,(p.z-.091)*1.136))-.088;
   float width=max(aa,.00038);
   float ink=smoothstep(.074,.092,p.y);
@@ -95,7 +104,7 @@ vec3 lidPaint(vec3 p,vec3 milk,float panel,float aa) {
 vec3 sidePrint(vec2 chart,float aa) {
   float u=chart.x,v=-chart.y-.125;
   if(entrant==0){
-    vec2 uv=vec2(clamp(u,.006,.994),1.-(float(edition-1)+clamp(v,.009,.991))*.2);
+    vec2 uv=vec2(clamp(u,.006,.994),1.-(float(edition-1)+clamp(v,.009,.991))/6.);
     return pow(texture2D(skins,uv).rgb,vec3(2.2));
   }
   float w=clamp(aa*1.764,.00027,.084);

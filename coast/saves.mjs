@@ -19,6 +19,7 @@ for (const coach of [true, false]) {
 // Carry awards and all-time totals forward. A GP lap can't displace
 // a driver’s best in the previous car, or vice versa.
 keys.push(...keys.map((k) => 'gp.' + k));
+keys.push(...keys.filter((k) => /^(prix|sprint)\./.test(k)).map((k) => 'gp.items.' + k));
 function integer(v, n = 1e8) {
   return Number.isInteger(v) && v >= 0 && v <= n ? v : 0;
 }

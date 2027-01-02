@@ -20,7 +20,9 @@ struct Stream {
     fall = poleHz(26);
   }
   void set(float v, float side, float cabin, float cover, float elapsed) {
-    const float fast = sat(v / 68);
+    // GP flow can exceed 90 m/s. Keep the same reference pressure
+    // at 68 m/s and let the seal hiss and vane howl keep climbing.
+    const float fast = lesser(1.25f, v / 68);
     const float area = drift.toward(sat(.51f + .425f * side), 16, elapsed);
     const float force = air.toward(fast * (.41f + .59f * fast), 17, elapsed);
     const float cabinFlow = 1 + .34f * cabin;
@@ -56,7 +58,7 @@ struct Wind {
   }
   void set(const Frame &f, float elapsed) {
     const float flow = root(square(f.airSpeed) + square(f.cross));
-    const float v = flow * sat(f.car[0].speed * .104f);
+    const float v = lesser(f.gp ? 94.f : 68.f, flow * sat(f.car[0].speed * .104f));
     const float turn = limit(f.cross * .129f + f.yaw * .19f - f.cabin * .371f * f.across, -1, 1);
     const float cover = f.car[0].wake;
     left.set(v, -turn, f.cabin, cover, elapsed);

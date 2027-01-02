@@ -8,7 +8,8 @@ const methods = [
     icon: 'keyboard',
     main: ['A D / ← →', 'S / ↓', 'W / ↑'],
     copy: [
-      ['Handbrake', 'Space'],
+      ['Use item / swat', 'Space'],
+      ['Handbrake', 'Shift'],
       ['Look back', 'B'],
       ['Reverse or drive', 'R'],
       ['Look left / right', 'Z X'],
@@ -27,7 +28,8 @@ const methods = [
     icon: 'pad',
     main: ['LS / D-pad', 'LT', 'RT'],
     copy: [
-      ['Handbrake', 'A'],
+      ['Use item / swat', 'A'],
+      ['Handbrake', 'D-pad ↓'],
       ['Look back', 'B'],
       ['Reverse or drive', 'Y'],
       ['Look left / right', 'RS'],
@@ -44,6 +46,7 @@ const methods = [
     icon: 'touch',
     main: ['Slide sideways', 'Hold', 'Hold'],
     copy: [
+      ['Use item / swat', 'Paw'],
       ['Handbrake', 'Handbrake'],
       ['Look back', 'Mirror'],
       ['Reverse or drive', 'R / D'],
@@ -51,7 +54,7 @@ const methods = [
       ['Shift in manual', '− / +'],
       ['Return to track', 'Pause'],
     ],
-    tip: 'Slide down to ease up. Slide across to change pedals. Stop before selecting reverse.',
+    tip: 'Slide down to ease up. Slide across to brake. Flick up from the throttle to use an item.',
   },
 ];
 const channels = ['steer', 'brake', 'throttle'];

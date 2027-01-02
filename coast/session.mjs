@@ -20,7 +20,16 @@ export class Session {
     // Formula 77 inputs keep the chassis and steering they were driven on.
     const matching = mode === 'trial' || mode === 'nine' ? options.target?.tape?.options : null;
     const gp = matching?.gp ?? options.gp;
-    this.race = new Race(road, { mode, gp, level, seed, aids, wet: options.wet, lesson: options.lesson });
+    this.race = new Race(road, {
+      mode,
+      gp,
+      items: options.items,
+      level,
+      seed,
+      aids,
+      wet: options.wet,
+      lesson: options.lesson,
+    });
     if (mode === 'trial' && options.target?.tape && !!options.target.tape.options.wet !== this.race.wet)
       throw Error('Choose a ghost on the same surface');
     this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
