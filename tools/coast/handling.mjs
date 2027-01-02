@@ -13,9 +13,9 @@ const L = METRICS.front + METRICS.back;
 const DEG = 360 / TAU;
 const { hypot, atan2, abs, max, min } = Math;
 const velocity = (c) => hypot(c.vx, c.vz);
-function gearFor(v) {
+function gearFor(v, gp) {
   let gear = 1;
-  while (gear < 6 && (ratioFor(gear) * v * 60) / TAU / ROLL_RADIUS > 5700) gear++;
+  while (gear < 6 && (ratioFor(gear, gp) * v * 60) / TAU / ROLL_RADIUS > 5700) gear++;
   return gear;
 }
 
@@ -27,11 +27,16 @@ export function steps({
   gravel = 0,
   sign = 1,
   seconds = 2,
+  gp = false,
   step = 0.011,
   count = 27,
   sweep = null,
 } = {}) {
-  const { c, tick } = rolling({ gravel, sweep, aids: { esc: false, auto: false } }, v * 3.6, gearFor(v));
+  const { c, tick } = rolling(
+    { gp, gravel, sweep, aids: { esc: false, auto: false } },
+    v * 3.6,
+    gearFor(v, gp),
+  );
   const input = { rack: 0, throttle: 0 },
     rows = [];
   let acceleration = 0.14;

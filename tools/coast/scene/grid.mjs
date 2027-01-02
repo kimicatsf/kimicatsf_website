@@ -158,7 +158,7 @@ function facade(f, rear) {
     });
   } else {
     relief(p, -1.653, 0, -7.375, 2.422, mint, 0.155);
-    cast(p, -1.624, 0.027, 1.349, 'KIMI GRAND PRIX', 1.197, ivory, {
+    cast(p, -1.624, 0.027, 1.349, 'KIMI’S GRAND PRIX', 1.197, ivory, {
       weight: 756,
       width: 14.46,
       spacing: 0.043,

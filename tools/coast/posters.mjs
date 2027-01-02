@@ -188,7 +188,7 @@ function coast() {
     ground(stock.coast, navy) +
     group(31, 28, cheek(205, 132, milk)) +
     rect(261, 42, 5, 112, honey) +
-    ink(636, 141, 84, 'COAST CIRCUIT', milk, 647, 784, false, 0.039)
+    ink(636, 141, 84, 'KIMI’S GRAND PRIX', milk, 647, 784, false, 0.039)
   );
 }
 function coastline() {
@@ -294,7 +294,7 @@ function poster() {
     path(navy, 'M40 1151L960 826V979L40 1300Z') +
     group(61, 996, asset('car-side', 0, -148, 831), 'rotate(-19)') +
     ink(687, 1203, 121, '7 • 7', milk, 420, 842) +
-    ink(696, 1271, 38, 'COAST CIRCUIT', milk, 420, 711, false, 0.087) +
+    ink(696, 1271, 38, 'KIMI’S GRAND PRIX', milk, 420, 711, false, 0.087) +
     checks(86, 1234, 8, 31, milk, navy)
   );
 }

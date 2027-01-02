@@ -4,7 +4,7 @@
 import { sat } from './math.mjs';
 
 export const axes = ['steer', 'throttle', 'brake'];
-export const switches = ['downshift', 'upshift', 'hand', 'back', 'camera', 'reverse', 'pause'];
+export const switches = ['downshift', 'upshift', 'hand', 'back', 'camera', 'reverse', 'pause', 'fire'];
 const stages = ['left', 'right', 'throttle', 'brake'];
 const span = 0.2;
 const finite = (x) => Number.isFinite(x) && Math.abs(x) <= 1.001;

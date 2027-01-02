@@ -23,10 +23,17 @@ export async function bookMoment(g, reel, picture = reel.frame, original = null)
       const [ready, data, ghost] = await Promise.all([
         g.loadWorld(),
         binary('moment-' + reel.id + '.bin'),
-        reel.mode === 'trial' ? g.rival(7, false) : null,
+        reel.mode === 'trial' ? g.rival(7, false, false) : null,
       ]);
       if (!ready || !current()) return;
-      const options = { ...setup(reel.mode, g.p, reel.scheme), level: 0, seed: reel.seed, wet: reel.wet };
+      const options = {
+        ...setup(reel.mode, g.p, reel.scheme),
+        gp: !!reel.gp,
+        items: !!reel.items,
+        level: reel.level ?? 0,
+        seed: reel.seed,
+        wet: reel.wet,
+      };
       if (ghost) Object.assign(options, { target: ghost, versus: 7, rival: 7 });
       s = new Session(g.road, options);
       let mark = 0;
@@ -76,7 +83,7 @@ export function retryMoment(g) {
 // A retry can reopen the original race immediately. The snapshots contain
 // immutable cars and road pages that copy on first write. Copy only things
 // live driving can overwrite: commands, filter history and this lap's
-// measured samples. All three moments are part of a single lap.
+// measured samples. Every moment is part of a single lap.
 export function playable(source, p) {
   const m = source.moment;
   if (!m || !source.history.full || source.log.laps.length !== 1 || source.tape.first !== 0)

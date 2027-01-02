@@ -63,9 +63,10 @@ export function paint(g) {
 const blank = new Float32Array(CELLS * 2);
 // The static guide is computed with a fresh storm, before any tire has
 // passed. Replays can then seek without shifting the brake markers.
-const guides = new WeakMap();
+const plans = [new WeakMap(), new WeakMap()];
 export class Sheet {
-  constructor(road) {
+  constructor(road, gp = false) {
+    const guides = plans[+gp];
     this.py = HEIGHT / road.length;
     this.sample = {};
     this.base = rainfall();
@@ -73,7 +74,7 @@ export class Sheet {
     this.owned = new Uint8Array(PAGES);
     this.time = 0;
     this.revision = 0;
-    if (road.frame && !guides.has(road)) guides.set(road, drivingGuide(new Line(road), this));
+    if (road.frame && !guides.has(road)) guides.set(road, drivingGuide(new Line(road), this, gp));
     this.guide = guides.get(road);
     this.groove = this.guide?.line;
   }

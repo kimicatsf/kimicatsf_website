@@ -1,3 +1,4 @@
+import { itemLink } from './items.mjs';
 import { signature, cuffs } from './identity.mjs';
 import { icon, button, link, keyLine, distance } from './kit.mjs';
 import { LEVELS } from '../core/race.mjs';
@@ -29,19 +30,11 @@ export function homeHints(g) {
   const mobile = g.device === 'touch',
     pad = g.device === 'pad';
   const pairs = pad
-    ? [
-        ['LS', 'Steer'],
-        ['RT', 'Throttle'],
-        ['LT', 'Brake'],
-      ]
-    : [
-        ['A D', 'Steer'],
-        ['W', 'Throttle'],
-        ['S', 'Brake'],
-      ];
+    ? [['LS', 'Steer'], ['RT', 'Throttle'], ['LT', 'Brake'], ...(g.p.items ? [['A', 'Item']] : [])]
+    : [['A D', 'Steer'], ['W', 'Throttle'], ['S', 'Brake'], ...(g.p.items ? [['Space', 'Item']] : [])];
   if (g.device === 'wheel')
-    return `<div class="hints"><span class="key">Wheel &amp; pedals</span>${link('controls', 'wheel', 'Controls')}</div>`;
-  return `<div class="hints">${mobile ? '' : keyLine(pairs)}${link('controls', pad ? 'pad' : 'wheel', 'Controls')}</div>`;
+    return `<div class="hints"><span class="key">Wheel &amp; pedals</span>${link('controls', 'wheel', 'Controls')}${itemLink(g)}</div>`;
+  return `<div class="hints">${mobile ? '' : keyLine(pairs)}${link('controls', pad ? 'pad' : 'wheel', 'Controls')}${itemLink(g)}</div>`;
 }
 export function home(g) {
   const { p, road } = g;
@@ -55,11 +48,11 @@ export function home(g) {
   <section class="opening">
     <div class="title">
       <p class="eyebrow"><img src="assets/kimi-77.svg" width="336" height="172" alt="No. 77"> San Francisco</p>
-      <h1>Coast <span>Circuit</span></h1>
+      <h1>Kimi’s <span>Grand Prix</span></h1>
     </div>
     <div class="launch">
       <button class="action start" data-act="sprint" data-default>
-        <span>Start Sprint<small>1 lap <i></i><span class="field-size">${p.wet ? 'Wet' : '6 cars'}</span> <i></i> ${LEVELS[p.level]}</small></span>
+        <span>Start Sprint<small>1 lap <i></i><span class="field-size">${p.wet ? 'Wet' : p.items ? 'Items' : '6 cars'}</span> <i></i> ${LEVELS[p.level]}</small></span>
         ${cuffs}${icon('arrow', 'end')}
       </button>
       <div class="launch-links">

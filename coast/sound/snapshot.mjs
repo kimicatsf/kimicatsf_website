@@ -2,8 +2,10 @@ import { clamp, sat, smooth, TAU } from '../core/math.mjs';
 import { bridge, exposed } from '../core/canopy.mjs';
 import { boundary } from '../core/boundary.mjs';
 import { MOUNTS } from '../core/cell.mjs';
-import { FINAL } from '../core/power.mjs';
+import { finalDrive } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
+import { incoming, YARN } from '../core/pickups.mjs';
+import { delta } from '../core/math.mjs';
 import { RATE } from '../core/step.mjs';
 import { Positions } from './geometry.mjs';
 import { Bay } from './bay.mjs';
@@ -13,7 +15,8 @@ const VEHICLE = 29;
 export const DECK = 32 + VEHICLE * 7 + 20 * 4;
 export const SOUNDS = DECK + 12;
 export const WEATHER = SOUNDS + 11;
-export const WORDS = WEATHER + 3 + 4 + 7;
+export const TOYS = WEATHER + 3 + 4 + 7;
+export const WORDS = TOYS + 8 + 6 * 4;
 export const vehicleAt = (i) => 32 + i * VEHICLE;
 export const wheelAt = (i) => 32 + 7 * VEHICLE + i * 20;
 const { abs, max } = Math;
@@ -30,6 +33,66 @@ function material(c) {
   if (!c.wallHit) return c.patch?.peer >= 0 ? 0 : 5;
   const style = boundary(c.wallFoot?.s ?? c.frame.s, c.wallHit);
   return style.blocks ? 1 : style.timber ? 2 : style.rails ? 3 : 4;
+}
+
+// The DSP consumes distinct impacts once, even if the same state is
+// held for many audio quanta. Preserve the driver's events in heavy traffic.
+const effects = { take: 1, swat: 8, block: 9, return: 10, clear: 11 };
+function items(a, r, m) {
+  const { pockets, objects, events } = r.items,
+    c = r.player,
+    now = r.ticks;
+  const threat = incoming(r),
+    own = pockets[0],
+    local = !m.external;
+  const pan = (d) => clamp((d - c.frame.d) * 0.17, -0.72, 0.72);
+  a[TOYS + 1] =
+    local && c.engine.gear > 0
+      ? c.jet * c.throttle * (1 - smooth(0.01, 0.13, c.brake + c.hand)) * smooth(100, 82, c.u)
+      : 0;
+  a[TOYS + 2] = local ? smooth(0, 26, own.shield - now) : 0;
+  if (local && threat && own.shield <= now && own.immune <= now) {
+    a[TOYS + 3] = smooth(1.73, 0, threat.seconds);
+    a[TOYS + 4] = pan(threat.shot.d);
+  }
+  for (const shot of objects) {
+    if (shot.kind !== YARN || now < shot.arm) continue;
+    const gap = delta(shot.s, c.frame.s, r.road.length);
+    const gain = smooth(44, 0, Math.abs(gap));
+    if (gain <= a[TOYS + 5]) continue;
+    a[TOYS + 5] = local ? gain : 0;
+    a[TOYS + 6] = pan(shot.d);
+    a[TOYS + 7] = clamp((shot.speed * shot.dir - c.u) * Math.sign(gap), -120, 120);
+  }
+  let n = 0;
+  for (let tier = 0; tier <= 1; tier++) {
+    for (let j = events.length - 1; j >= 0 && n < 6; j--) {
+      const e = events[j];
+      if (now - e.tick > 19) break;
+      if (now < e.tick || (e.i && e.type === 'take')) continue;
+      const close = e.i === 0 || e.who === 0;
+      if (+!close !== tier) continue;
+      const v = vehicleAt(e.i);
+      const gain = local && !e.i ? 1 : local && !e.who ? 0.69 : Math.min(1, a[v + 16]) * 0.47;
+      if (gain < 0.038) continue;
+      const code =
+        e.type === 'hit'
+          ? e.kind === 4
+            ? 14
+            : e.i === 0
+              ? 12
+              : 13
+          : e.type === 'cast'
+            ? e.kind + 1
+            : effects[e.type];
+      if (!code) continue;
+      const idx = TOYS + 8 + 4 * n++;
+      a[idx] = e.id;
+      a[idx + 1] = code;
+      a[idx + 2] = gain;
+      a[idx + 3] = local ? pan(e.d) * 0.83 : a[v + 17];
+    }
+  }
 }
 
 // Keep the peak contact across physics ticks when rendering at e.g.
@@ -167,7 +230,7 @@ export class Snapshot {
       a[k++] = e.clutch;
       // A rear differential follows the average of its two half shafts.
       // Keep the tooth frequency independent of a locked front wheel.
-      a[k++] = (c.wheels[2].spin + c.wheels[3].spin) * FINAL * 0.5;
+      a[k++] = (c.wheels[2].spin + c.wheels[3].spin) * finalDrive(c.gp) * 0.5;
       a[k++] = c.brake;
       a[k++] = c.speed;
       a[k++] = c.wake;
@@ -201,6 +264,8 @@ export class Snapshot {
     a[k++] = c.wheels[1].temp.face;
     a[k++] = c.engine.tcCut;
     a[k++] = c.staged ? 1 : 0;
+    a[TOYS] = +!!race.gp;
+    if (race.items) items(a, race, m);
     this.clear();
     return a;
   }

@@ -37,7 +37,8 @@ export function character(index, level = 1, seed = DEFAULT_SEED) {
 }
 
 export class Traffic {
-  constructor(road, water = null) {
+  constructor(road, water = null, gp = false) {
+    this.gp = gp;
     this.water = water;
     this.road = road;
     this.both = new Line(road, PAIR);
@@ -80,6 +81,14 @@ export class Competitor {
   constructor(traffic, settings) {
     this.traffic = traffic;
     if (traffic.water) settings = { ...settings, water: traffic.water };
+    if (traffic.gp) {
+      settings = {
+        ...settings,
+        gp: true,
+        top: settings.top * 1.374,
+        launch: Math.round(settings.launch * 0.74),
+      };
+    }
     this.spec = settings;
     const road = traffic.road;
     this.plan = pace(new Line(road, settings.line), settings);
@@ -120,6 +129,21 @@ export class Competitor {
     this.stuck = 0;
     this.ticks = 0;
     this.reversing = false;
+  }
+  // The item grids have a second set of braking points. Use the open-road
+  // line to get back in range for an attack or spend a charge of Zoomies.
+  // Neither plan can change the car's forces, tires or top speed.
+  prepareChase(level) {
+    const s = this.spec;
+    const reach = [0.868, 0.938, 0.986][level];
+    this.attack = pace(this.plan.line, {
+      ...s,
+      grip: max(s.grip, reach + 0.026 * (s.bold - 0.5)),
+      power: max(s.power, 0.8 + level * 0.047),
+      top: max(s.top, 81 + level * 2.9),
+      braking: max(s.braking, 0.739 + level * 0.028),
+    });
+    this.pursuit = {};
   }
   // Choose the free side of a car. Retain a choice while alongside. If
   // both exits are occupied the caller will match speed until one opens.
@@ -162,7 +186,7 @@ export class Competitor {
       ahead = Infinity,
       front = null;
     const amount = (this.formation = this.grid
-      ? smooth(11.7 - 0.64 * spec.bold, 8.36 - 0.47 * spec.bold, this.ticks * DT)
+      ? smooth(11.7 - 0.64 * spec.bold, 8.36 - 0.47 * spec.bold, this.ticks * DT * (traffic.gp ? 1.52 : 1))
       : 0);
     // Bound the corridor by the actual road edges. A fixed distance
     // from the fast line would squeeze a rival when the line crosses
@@ -256,7 +280,13 @@ export class Competitor {
       // The slower groups leave another handspan on either side.
       // Quicker cars can arrive three abreast at the first kink.
       const room = 0.147 * (1 - smooth(0.673, 0.818, spec.grip));
-      const departure = this.grid * (1 + (0.52 + room + 0.19 * spec.bold) * smooth(0, 3.25, this.ticks * DT));
+      // The GP car covers the opening 100 metres sooner. Clear a
+      // central lane before a quick starter arrives between the rows.
+      const spread = traffic.gp ? 0.51 * smooth(4.76, 3.11, this.ticks * DT) : 0;
+      const departure =
+        this.grid *
+        (1 +
+          (0.52 + room + 0.19 * spec.bold + spread) * smooth(0, traffic.gp ? 2.12 : 3.25, this.ticks * DT));
       goal = mix(goal, departure - me.d, amount);
       influence = max(influence, amount);
     }
@@ -339,7 +369,7 @@ export class Competitor {
     c.brake = stop || car.speed > 7.11 ? 0.72 : 0;
     return c;
   }
-  run(car, pack) {
+  run(car, pack, gap = 0) {
     const { s, fx, fz } = car.frame,
       v = car.speed;
     if (this.ticks % LOOK === 0) this.think(car, pack);
@@ -360,8 +390,8 @@ export class Competitor {
     const diff = this.conflict - this.active;
     this.merge += clamp((10 * diff - 6.2 * this.merge) * DT, -2.28 * DT, 2.28 * DT);
     const a = (this.active = sat(this.active + DT * this.merge));
-    const vmax = 1.824 + 0.746 * this.spec.bold + this.formation * 0.834;
-    const accel = mix(3.83, 2.451, this.info.loose || 0) + this.formation * 2.11;
+    const vmax = (1.824 + 0.746 * this.spec.bold + this.formation * 0.834) * (traffic.gp ? 1.33 : 1);
+    const accel = (mix(3.83, 2.451, this.info.loose || 0) + this.formation * 2.11) * (traffic.gp ? 1.7 : 1);
     this.lateral = clamp(
       this.lateral +
         clamp((10 * (this.desire - this.lane) - 5.9 * this.lateral) * DT, -accel * DT, accel * DT),
@@ -380,6 +410,14 @@ export class Competitor {
     const wide = lanes[dir > 0 ? 2 : 0].at(du, this.wide);
     const middle = lanes[1].at(du, this.easy);
     plan.at(du, target);
+    if (this.attack) {
+      const effort = max(smooth(53, 219, gap), car.jet);
+      if (effort > 0) {
+        const attack = this.attack.at(du, this.pursuit);
+        target.speed = mix(target.speed, attack.speed, effort);
+        target.accel = mix(target.accel, attack.accel, effort);
+      }
+    }
     const weight = sat(abs(dir) / 3.12);
     const grouped = mix(middle.speed, wide.speed, weight);
     target.speed = mix(target.speed, Math.min(grouped, target.speed), Math.max(a, guard));
@@ -395,8 +433,9 @@ export class Competitor {
     const cmd = drive.run(car, aim, this.limit, target);
     // A slower rival opens the throttle less. No change is made inside
     // either the engine model or the tire calculation.
-    const launch = this.grid ? smooth(7.25, 5.87, this.ticks * DT) : 0;
-    cmd.throttle = min(cmd.throttle, mix(0.48 + 0.625 * this.spec.power, 1, launch));
+    const launch = this.grid ? smooth(7.25, 5.87, this.ticks * DT * (traffic.gp ? 1.52 : 1)) : 0;
+    const chase = this.attack ? max(smooth(53, 219, gap), car.jet) : 0;
+    cmd.throttle = min(cmd.throttle, mix(0.48 + 0.625 * this.spec.power, 1, max(launch, chase)));
     return cmd;
   }
 }

@@ -1,9 +1,12 @@
 import { FINISHES, discoveries, finishSummary, keyFor } from './core/club.mjs';
-import { DYNAMICS, GHOST_BYTES } from './core/tape.mjs';
+import { DYNAMICS, FORMULA_77, GHOST_BYTES } from './core/tape.mjs';
 
 // Nothing is sent. Keep short records independent of larger command tapes,
 // so a full or disabled storage area cannot interrupt play.
 const profileKey = 'kimi.coast.records.' + DYNAMICS;
+const previousKey = 'kimi.coast.records.' + FORMULA_77;
+const lapKey = (coach, wet, gp) =>
+  (gp ? profileKey : previousKey) + (coach ? '.training' : '.ghost') + (wet ? '.wet' : '');
 const keys = [];
 for (const coach of [true, false]) {
   for (const wet of [false, true]) keys.push(keyFor({ mode: 'trial', wet }, coach));
@@ -13,6 +16,10 @@ for (const coach of [true, false]) {
   for (let id = 0; id < 9; id++)
     for (const wet of [false, true]) keys.push(keyFor({ leg: { id }, wet }, coach));
 }
+// Carry awards and all-time totals forward. A GP lap can't displace
+// a driver’s best in the previous car, or vice versa.
+keys.push(...keys.map((k) => 'gp.' + k));
+keys.push(...keys.filter((k) => /^(prix|sprint)\./.test(k)).map((k) => 'gp.items.' + k));
 function integer(v, n = 1e8) {
   return Number.isInteger(v) && v >= 0 && v <= n ? v : 0;
 }
@@ -82,7 +89,7 @@ export class Journal {
     this.persistent = !!area;
     let data = null;
     try {
-      data = JSON.parse(area?.getItem(profileKey) ?? 'null');
+      data = JSON.parse(area?.getItem(profileKey) ?? area?.getItem(previousKey) ?? 'null');
     } catch {
       data = null;
     }
@@ -119,8 +126,9 @@ export class Journal {
       this.persistent = false;
     }
   }
-  readLap(coach = false, wet = false) {
-    const key = profileKey + (coach ? '.training' : '.ghost') + (wet ? '.wet' : '');
+  readLap(coach = false, wet = false, gp = null) {
+    if (gp === null) return this.readLap(coach, wet, true) ?? this.readLap(coach, wet, false);
+    const key = lapKey(coach, wet, gp);
     if (this.cache[key]) return this.cache[key];
     try {
       const bytes = decode(this.local?.getItem(key));
@@ -131,7 +139,7 @@ export class Journal {
     }
   }
   remember(session) {
-    const key = profileKey + (session.usedCoach ? '.training' : '.ghost') + (session.race.wet ? '.wet' : '');
+    const key = lapKey(session.usedCoach, session.race.wet, session.race.gp);
     let bytes;
     try {
       bytes = session.tape.ghost(session.race.duration + session.race.endTick);

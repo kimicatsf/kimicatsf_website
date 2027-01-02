@@ -4,20 +4,21 @@ import { visit } from './browser.mjs';
 import { fileURLToPath } from 'node:url';
 
 const path = fileURLToPath(new URL('../../assets/share/coast.jpg', import.meta.url));
-const html = `<!doctype html><meta charset="utf-8"><title>Coast Circuit</title>
+const html = `<!doctype html><meta charset="utf-8"><title>Kimi’s Grand Prix</title>
 <link rel="stylesheet" href="/coast/ui/shell.css">
 <style>
  #shot, .welcome {position:absolute;inset:0;width:100%;height:100%}
  .title {position:absolute;left:68px;top:127px}
  .title>img{display:block;width:216px;height:auto}
- .title h1 {font-size:119px;line-height:.93;margin:.32em 0 .49em -.034em}
+ .title h1 {font-size:91px;line-height:.979;margin:.38em 0 .49em -.034em}
+ .title h1 span {display:block;font-size:.956em}
  .title .eyebrow {font-size:17px;gap:1em}
  .title .bands{font-size:21px}
 </style>
 <img id="shot" alt="">
 <div class="welcome"><section class="title">
 <img src="/assets/kimi-primary-dark-1052.png" alt="Kimi">
-<h1>Coast <span>Circuit</span></h1>
+<h1>Kimi’s <span>Grand Prix</span></h1>
 <p class="eyebrow"><i class="bands"></i> San Francisco</p>
 </section></div>`;
 

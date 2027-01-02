@@ -12,7 +12,7 @@ const KEEP = 240;
 const INPUT_SCALE = 32767 / LOCK;
 export const RESET = 128;
 const zero = {};
-function store(view, at, cmd, aids, recover) {
+function store(view, at, cmd, aids, recover, armed) {
   const bit =
     (aids.abs ? 1 : 0) |
     (aids.tc ? 2 : 0) |
@@ -25,11 +25,14 @@ function store(view, at, cmd, aids, recover) {
   view.setInt16(at, Math.round(INPUT_SCALE * clamp(cmd.rack || 0, -LOCK, LOCK)), true);
   view.setUint16(at + 2, Math.round(65535 * sat(cmd.throttle || 0)), true);
   view.setUint16(at + 4, Math.round(65535 * sat(cmd.brake || 0)), true);
-  view.setUint8(at + 6, Math.round(255 * sat(cmd.hand || 0)));
+  // Item races reserve two bits in the handbrake byte for firing and
+  // aiming behind. Trial and clean-race inputs keep all eight bits.
+  const hand = Math.round((armed ? 63 : 255) * sat(cmd.hand || 0));
+  view.setUint8(at + 6, hand | (armed && cmd.fire ? (cmd.rear ? 192 : 128) : 0));
   view.setUint8(at + 7, bit);
 }
 
-export function decode(aids, cmd, view, at) {
+export function decode(aids, cmd, view, at, armed = false) {
   const bit = view.getUint8(at + 7);
   aids.abs = !!(bit & 1);
   aids.tc = !!(bit & 2);
@@ -38,14 +41,17 @@ export function decode(aids, cmd, view, at) {
   cmd.rack = view.getInt16(at, true) / INPUT_SCALE;
   cmd.throttle = view.getUint16(at + 2, true) / 65535;
   cmd.brake = view.getUint16(at + 4, true) / 65535;
-  cmd.hand = view.getUint8(at + 6) / 255;
+  const hand = view.getUint8(at + 6);
+  cmd.fire = !!(armed && hand & 128);
+  cmd.rear = cmd.fire && !!(hand & 64);
+  cmd.hand = armed ? (hand & 63) / 63 : hand / 255;
   cmd.reverse = !!(bit & 16);
   cmd.shift = bit & 32 ? 1 : bit & 64 ? -1 : 0;
   return bit;
 }
 
 function play(r, cmd, view, at) {
-  if (decode(r.player.aids, cmd, view, at) & RESET) r.reset();
+  if (decode(r.player.aids, cmd, view, at, r.items) & RESET) r.reset();
   r.tick(cmd);
 }
 
@@ -78,6 +84,7 @@ function state(r) {
       redirect,
       firstThrottle,
       notices,
+      items: r.items,
       flights: r.flights,
       flyby: r.flyby,
       reports,
@@ -107,6 +114,8 @@ export class Tape {
     this.pages = [];
     this.options = {
       mode: race.mode,
+      gp: race.gp,
+      items: !!race.items,
       wet: race.wet,
       lesson: race.leg?.id,
       level: race.level,
@@ -127,7 +136,7 @@ export class Tape {
   input(index, cmd, aids) {
     if (!Number.isInteger(index) || index < this.first || index >= this.count)
       throw RangeError('Outside the recording');
-    return decode(aids, cmd, this.page(index).view, (index % INTERVAL) * BYTES);
+    return decode(aids, cmd, this.page(index).view, (index % INTERVAL) * BYTES, this.options.items);
   }
   advance(race, cmd = zero, recover = false) {
     if (race.ticks + race.duration !== this.count) throw Error('The recording is out of sequence');
@@ -141,7 +150,7 @@ export class Tape {
       }
     }
     const { view } = this.pages.at(-1);
-    store(view, pos * BYTES, cmd, race.player.aids, recover);
+    store(view, pos * BYTES, cmd, race.player.aids, recover, race.items);
     play(race, this.command, view, pos * BYTES);
     this.count++;
   }
@@ -181,6 +190,7 @@ export class Tape {
     if (this.first || count > MAX_GHOST) throw Error('Run too long');
     const bytes = new Uint8Array(HEADER + BYTES * count);
     bytes.set(SIGNATURE);
+    bytes[7] = this.options.gp ? DYNAMICS : FORMULA_77;
     // Header byte 6 is the surface bit. Each ghost runs on its
     // own surface, with the same model and route as the live car.
     bytes[SURFACE] = Number(this.options.wet);
@@ -233,7 +243,9 @@ export class Playback {
 
 // Rev the dynamics byte and regenerate the bundled command streams
 // whenever a physics change makes old inputs describe a different run.
-export const DYNAMICS = 8;
+export const FORMULA_77 = 8;
+export const DYNAMICS = 9;
+export const compatible = (version) => version === DYNAMICS || version === FORMULA_77;
 const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, DYNAMICS];
 const HEADER = SIGNATURE.length;
 const SURFACE = 6;
@@ -247,7 +259,9 @@ export class Ghost {
       bytes.length > GHOST_BYTES ||
       bytes.length < HEADER + 8 ||
       (bytes.length - HEADER) % 8 ||
-      SIGNATURE.some((v, i) => (i === SURFACE ? bytes[i] > 1 : bytes[i] !== v))
+      SIGNATURE.some((v, i) =>
+        i === SURFACE ? bytes[i] > 1 : i === 7 ? !compatible(bytes[i]) : bytes[i] !== v,
+      )
     )
       throw Error('Wrong recording format');
     const view = new DataView(bytes.buffer, bytes.byteOffset + HEADER, bytes.byteLength - HEADER);
@@ -258,7 +272,7 @@ export class Ghost {
       if (bit & RESET || (bit & 96) === 96 || view.getInt16(i * BYTES, true) < -32767)
         throw Error('Invalid trial command');
     }
-    this.race = new Race(road, { mode: 'trial', wet: !!bytes[SURFACE] });
+    this.race = new Race(road, { mode: 'trial', gp: bytes[7] === DYNAMICS, wet: !!bytes[SURFACE] });
     this.cmd = {};
     this.at = 0;
   }

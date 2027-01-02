@@ -6,11 +6,22 @@ import { Bay, blast } from '../coast/sound/bay.mjs';
 import { FRONT, REAR } from '../coast/core/formula.mjs';
 import { FINAL, TEETH, PINION } from '../coast/core/power.mjs';
 import { Race } from '../coast/core/race.mjs';
+import { use } from '../coast/core/items.mjs';
+import { YARN, GUARD } from '../coast/core/pickups.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Stream } from '../coast/sound/stream.mjs';
 import { switchSound } from '../coast/sound/switches.mjs';
 import { Motor } from '../coast/sound/kernel.mjs';
-import { Snapshot, DECK, SOUNDS, WEATHER, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
+import {
+  Snapshot,
+  DECK,
+  SOUNDS,
+  WEATHER,
+  WORDS,
+  TOYS,
+  vehicleAt,
+  wheelAt,
+} from '../coast/sound/snapshot.mjs';
 
 const code = new WebAssembly.Module(readFileSync(new URL('../coast/media/audio.wasm', import.meta.url)));
 const newBus = (rate = 48000) => new Motor(code, rate);
@@ -723,4 +734,70 @@ test('Each loaded wheel displaces water. Airborne tires and stationary tread do 
   assert.ok(sweep(0.16, 38)[0] < l);
   assert.ok(sweep(0.56, 23)[0] < l);
   assert.equal(sweep(1, 0)[0], 0);
+});
+
+test('six different item sounds play once per id and respect the effects fader', () => {
+  const race = new Race(new Circuit(), { mode: 'sprint', gp: true, items: true });
+  const snap = new Snapshot(),
+    view = { engine: 0, ambient: 0 };
+  race.ticks = 1;
+  for (const c of race.pack) c.staged = false;
+  const silence = newBus();
+  silence.state.set(snap.take(race, view));
+  const dry = render(silence, 0.15).l;
+  const outputs = [];
+  for (let kind = 1; kind <= 6; kind++) {
+    race.items.pockets[0].held = kind;
+    assert.ok(use(race, 0));
+    const bus = newBus();
+    bus.state.set(snap.take(race, view));
+    assert.equal(bus.state[TOYS], 1);
+    assert.equal(bus.state[TOYS + 9], kind + 1);
+    assert.equal(bus.state[TOYS + 10], 1);
+    const { l } = render(bus, 0.15);
+    assert.ok(power(l.map((v, i) => v - dry[i])) > 1e-5, kind);
+    assert.ok(l.every((v) => Number.isFinite(v) && Math.abs(v) < 1));
+    const muted = newBus();
+    muted.state.set(snap.take(race, { ...view, effects: 0 }));
+    assert.equal(power(render(muted, 0.15).l), 0);
+    for (const sound of outputs) assert.ok(power(sound.map((x, i) => l[i] - x)) > 1e-5);
+    outputs.push(l);
+    race.ticks += 24;
+  }
+  // A stale packet repeated by a slow frame must not retrigger a voice.
+  const tick = newBus();
+  const state = tick.state;
+  state[0] = 1;
+  state[2] = 1;
+  state[TOYS + 8] = 218;
+  state[TOYS + 9] = 1;
+  state[TOYS + 10] = 1;
+  assert.ok(power(render(tick, 0.13).l) > 1e-5);
+  render(tick, 0.41);
+  assert.ok(power(render(tick, 0.13).l) < 1e-8);
+  state[TOYS + 8]++;
+  assert.ok(power(render(tick, 0.13).l) > 1e-5);
+});
+
+test('incoming yarn sounds a warning in the car until the driver raises a shield', () => {
+  const r = new Race(new Circuit(), { mode: 'sprint', items: true });
+  const snap = new Snapshot();
+  r.ticks = 10;
+  r.player.staged = r.pack[5].staged = false;
+  r.items.pockets[5].held = YARN;
+  assert.ok(use(r, 5));
+  const input = snap.take(r);
+  assert.ok(input[TOYS + 3] > 0 && input[TOYS + 3] <= 1);
+  assert.notEqual(input[TOYS + 4], 0);
+  r.items.pockets[0].held = GUARD;
+  assert.ok(use(r, 0));
+  assert.equal(snap.take(r)[TOYS + 3], 0);
+  assert.ok(snap.take(r)[TOYS + 2] > 0);
+  const clean = new Race(r.road, { mode: 'trial' });
+  assert.ok(
+    snap
+      .take(clean)
+      .slice(TOYS)
+      .every((v) => v === 0),
+  );
 });

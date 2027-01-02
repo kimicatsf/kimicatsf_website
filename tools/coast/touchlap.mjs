@@ -16,7 +16,7 @@ import { visit } from './browser.mjs';
 const width = Number(process.env.W) || 844,
   height = Number(process.env.H) || 390;
 const road = new Circuit();
-const plan = pace(new Line(road, 0.77), { grip: 0.81, braking: 0.67, power: 0.7 });
+const plan = pace(new Line(road, 0.77), { gp: true, grip: 0.81, braking: 0.67, power: 0.7 });
 const frame = {},
   look = {},
   speed = {};
@@ -167,8 +167,8 @@ async function drive(page) {
   assert.equal(result.pointers, 0);
   assert.equal(result.hits, 0);
   assert.equal(result.coach, false);
-  assert.ok(result.valid && result.time > 124 && result.time < 183);
-  assert.ok(steps.length > 700 && peak > 170 && loose > 120);
+  assert.ok(result.valid && result.time > 90 && result.time < 132);
+  assert.ok(steps.length > 700 && peak > 230 && loose > 120);
   assert.ok(swaps >= 8 && axes.size > 45 && gas.size > 12 && brakes.size > 7);
 }
 await visit(drive, {

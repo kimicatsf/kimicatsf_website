@@ -170,7 +170,7 @@ export function instrumentFrame(view, touch) {
     const k = Math.min(u, (w - 28) / 440);
     return { x: left, y: bottom - HEIGHT * k, k, compact: false };
   }
-  const y = top + (wide ? 175 : 89) * q;
+  const y = top + ((wide ? 175 : 89) + (view.armed ? 81 : 0)) * q;
   const space = Math.min(padTop - y - 9, bottom - y);
   const compact = space < HEIGHT * q || h < 495 || (w < 480 && h < 660);
   const k = Math.min(q, (w - left * 2) / 525, Math.max(0.32, space / (compact ? 144 : HEIGHT)));

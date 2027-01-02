@@ -316,3 +316,43 @@
     width: var(--size);
   }
 }
+
+/* Leave both pedal surfaces at their full original width. A flick from the
+   accelerator reaches the pin, or the driver can tap the pin directly. */
+#driving .lever.armed {
+  /* Narrow landscape windows can make the two pedals as small as
+     53px each. Give the three controls above them their own minimum. */
+  min-width: 128px;
+  gap: clamp(3px, .87vh, 9px);
+  width: calc(2 * var(--width) + var(--gx));
+}
+#driving .armed [data-drive] {
+  padding: 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+#driving .armed [data-drive="fire"] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-grow: 1.23;
+  border-color: var(--pickup, var(--milk));
+  color: var(--night);
+  background: var(--pickup, var(--milk));
+  transition: background 100ms, opacity 120ms;
+}
+#driving .armed [data-drive="fire"]:active {
+  transform: translateY(2px);
+  background: var(--milk);
+}
+#driving .armed .reloading {
+  opacity: .44;
+}
+#driving .charm {
+  width: min(var(--size), 94%);
+  height: calc(var(--size) - 5px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #driving .armed [data-drive="fire"] { transition: none; }
+}

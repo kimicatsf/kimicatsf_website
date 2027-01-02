@@ -101,7 +101,7 @@
 }
 .palette {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.32em;
   margin-inline: -4px;
 }
@@ -918,7 +918,7 @@
     gap: 1.08em;
   }
   .shop .palette {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: 2px;
   }
   .shop .palette button {

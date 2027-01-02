@@ -19,7 +19,7 @@ export function* launchAssets(catalog, compact) {
       name.startsWith('pit/') ||
       name.startsWith('compact/pit/') ||
       name.endsWith('-wet.bin') ||
-      ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
+      ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name.replace(/^gp-/, ''))
     )
       continue;
     if (compact ? name === 'heights.webp' || catalog['compact/' + name] : name.startsWith('compact/'))

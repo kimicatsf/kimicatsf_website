@@ -21,6 +21,9 @@ struct Vehicle {
   float wall, plate, shifter, film;
   float relative;
 };
+struct Pin {
+  float id, code, gain, pan;
+};
 struct Frame {
   float game, ambience, effects, cabin;
   float time, sequence, victory, count;
@@ -40,5 +43,8 @@ struct Frame {
   float plane, planePan, planeHz, planeAxis;
   float wet, rainfall, mist;
   float film[4], water[CARS];
+  float gp, jet, shield, warning;
+  float warningPan, thread, threadPan, closing;
+  Pin pins[6];
 };
-static_assert(sizeof(Frame) == (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS) * 4);
+static_assert(sizeof(Frame) == (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS + 32) * 4);

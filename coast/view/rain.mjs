@@ -28,9 +28,8 @@ uniform float raining;
 uniform sampler2D caution;
 varying float moisture;
 void rainNow(inout vec4 plan,vec2 at){
- if(raining<.5){moisture=0.;return;}
- moisture=standingWater(at);
- plan.w=textureLod(caution,vec2(at.x/lapLength+.5/2048.,.5),0.).r*63.75;
+ moisture=raining<.5 ? 0. : standingWater(at);
+ plan.w=textureLod(caution,vec2(at.x/lapLength+.5/2048.,.5),0.).r*102.;
 }
 `;
 export const wetTar = /*glsl*/ `
@@ -317,7 +316,14 @@ export class Reflections {
     this.scene.add(mesh);
     return mesh;
   }
-  sync(field) {
+  sync(field, guide = field?.guide) {
+    // Both dry profiles and both wet profiles fit the same R8 texture.
+    // The previous quarter-metre encoding wrapped at 229.5 km/h.
+    if (guide && this.plan !== guide) {
+      this.braking.image.data.set(guide.speed.map((v) => Math.round(v * 2.5)));
+      this.braking.needsUpdate = true;
+      this.plan = guide;
+    }
     if (!field) {
       this.wet.value = 0;
       return;
@@ -325,12 +331,6 @@ export class Reflections {
     this.wet.value = 1;
     if (this.grid === field && this.revision === field.revision && Math.abs(this.time - field.time) < 0.068)
       return;
-    if (this.plan !== field.guide) {
-      const { speed } = field.guide;
-      this.braking.image.data.set(speed.map((v) => Math.round(v * 4)));
-      this.braking.needsUpdate = true;
-      this.plan = field.guide;
-    }
     field.copy(this.sheet.image.data);
     this.sheet.needsUpdate = true;
     this.revision = field.revision;

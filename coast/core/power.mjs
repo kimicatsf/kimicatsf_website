@@ -1,4 +1,5 @@
 import { approach, clamp, mix, sat, smooth, TAU } from './math.mjs';
+import { GP } from './gp.mjs';
 import { stability } from './stability.mjs';
 import { METRICS, REAR } from './formula.mjs';
 
@@ -14,14 +15,15 @@ export const GEARS = Object.freeze(TEETH.map((n, i) => (i ? n / input[i] : -3.38
 export const MAX_RPM = 7700;
 export const IDLE = 1280;
 export const LAUNCH_RPM = 4210;
-export const ratioFor = (gear) => GEARS[Math.max(gear, 0)] * FINAL;
+export const finalDrive = (gp) => (gp ? GP.final : FINAL);
+export const ratioFor = (gear, gp = false) => GEARS[Math.max(gear, 0)] * finalDrive(gp);
 
 // Brake torque curve (N m) at full boost, sampled every 1,000 rpm.
 const curve = [88, 124, 211, 288, 341, 352, 334, 281, 227, 118];
-export function torqueAt(rpm) {
+export function torqueAt(rpm, gp = false) {
   const r = clamp(rpm * 0.001, 0, 8.999),
     i = r | 0;
-  return mix(curve[i], curve[i + 1], r - i);
+  return mix(curve[i], curve[i + 1], r - i) * (gp ? GP.torque : 1);
 }
 
 // At constant road speed, one gear higher trades multiplication for
@@ -104,7 +106,7 @@ export function shift(car, step) {
   const e = car.engine,
     next = e.gear + step;
   if (e.gear < 0 || next < 1 || next > 6 || e.shifting > 0) return false;
-  if (step < 0 && (car.u * ratioFor(next) * RAD_TO_RPM) / REAR.roll > MAX_RPM) return false;
+  if (step < 0 && (car.u * ratioFor(next, car.gp) * RAD_TO_RPM) / REAR.roll > MAX_RPM) return false;
   select(e, next);
   return true;
 }
@@ -134,7 +136,8 @@ function manage(car, dt) {
       if (w.abs < 0.975) e.absActive = 0.082;
     } else w.abs = 1;
     const bias = w.front ? METRICS.bias : 1 - METRICS.bias;
-    w.brakeTorque = (pedal * 2090 * bias * w.abs + (i >= 2 ? car.hand * 1375 : 0)) * w.temp.bite;
+    w.brakeTorque =
+      (pedal * (car.gp ? GP.brake : 2090) * bias * w.abs + (i >= 2 ? car.hand * 1375 : 0)) * w.temp.bite;
     if (!w.front && w.load > 190) {
       const spin = Math.sign(e.gear) * w.slip;
       // Reserve some patch shear for cornering. Both measurements come from
@@ -155,7 +158,7 @@ function manage(car, dt) {
   if (e.lockout > 0 || !car.aids.auto || e.gear < 0) return;
   const gear = e.gear;
   const sync = (Math.max(0, car.u) * RAD_TO_RPM) / REAR.roll;
-  const current = sync * ratioFor(gear);
+  const current = sync * ratioFor(gear, car.gp);
   const corner = smooth(0.11, 0.73, Math.abs(car.rightG));
   const drive = smooth(0.03, 0.85, e.peakPedal);
   const upper = shiftPoint(gear) - (1 - corner) * (1 - drive) * 1210;
@@ -176,7 +179,7 @@ function manage(car, dt) {
   // torque band. Select early on the brakes and spare first gear on
   // slow exits. A paddle shift keeps its independent over-rev check.
   const brake = smooth(0.035, 0.452, car.brake);
-  const lower = sync * ratioFor(gear - 1);
+  const lower = sync * ratioFor(gear - 1, car.gp);
   const kick = mix(3940, 5490, smooth(0.13, 0.98, car.throttle));
   const entry = mix(3940, 5990, brake);
   const point = (gear === 2 ? 0.844 : 1) * Math.max(kick, entry);
@@ -202,13 +205,13 @@ export function drive(car, dt) {
   manage(car, dt);
   const ws = car.wheels,
     e = car.engine;
-  const gear = ratioFor(e.gear),
+  const gear = ratioFor(e.gear, car.gp),
     shaft = (ws[2].spin + ws[3].spin) * 0.5 * gear;
   const speedRpm = shaft * RAD_TO_RPM;
   const limit = car.staged ? LAUNCH_RPM : e.gear < 0 ? 4250 : MAX_RPM;
   if (e.rpm > limit) e.revCut = true;
   if (e.rpm < limit - 245) e.revCut = false;
-  const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc);
+  const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc) * (1 - 0.89 * (car.snag || 0));
   const changing = e.shifting > 0;
   const engage = car.staged ? 0 : smooth(0.115, 0, e.shifting);
   const blip = changing && e.shiftDirection < 0 && e.gear > 0 && e.rpm < speedRpm - 120;
@@ -221,7 +224,8 @@ export function drive(car, dt) {
   e.boost += dt * (throttle * smooth(1400, 3520, e.rpm) - e.boost) * (e.boost > throttle ? 6.6 : 4.25);
   const drag = 11.1 + 0.0063 * e.rpm;
   const idle = clamp((IDLE - e.rpm) * 0.78 + drag, -6, 182);
-  const fire = combustion * (torqueAt(e.rpm) * (0.61 + 0.39 * e.boost) + drag);
+  const fire =
+    combustion * (torqueAt(e.rpm, car.gp && e.gear > 0) * (0.61 + 0.39 * e.boost) + drag);
   e.torque = Math.max(fire, idle) - drag;
   e.load = combustion;
   const free = e.omega + (e.torque * dt) / JE;
@@ -238,12 +242,17 @@ export function drive(car, dt) {
   const low = smooth(1160, 1850, speedRpm);
   const coupling = Math.max(low, smooth(0.007, 0.12, throttle));
   const biting = car.staged || (Math.abs(car.u) < 16 && Math.abs(e.gear) === 1);
-  const demand = 485 * engage * coupling * (1 - smooth(0.06, 0.72, car.hand));
-  e.coupling = biting ? Math.min(demand, e.coupling + dt * 1560) : demand;
-  const takeup = car.aids.tc ? mix(188, 485, smooth(9, 16, Math.abs(car.u))) * (1 - 0.91 * e.tcCut) : 485;
+  const capacity = car.gp && e.gear > 0 ? GP.clutch : 485;
+  const demand = capacity * engage * coupling * (1 - smooth(0.06, 0.72, car.hand));
+  e.coupling = biting ? Math.min(demand, e.coupling + dt * (car.gp ? 2900 : 1560)) : demand;
+  const takeup = car.aids.tc
+    ? mix(car.gp ? 377 : 188, capacity, smooth(9, 16, Math.abs(car.u))) * (1 - 0.91 * e.tcCut)
+    : capacity;
   // The launch ramp limits positive drive only. Clipping engine drag
   // to a single ramp increment makes braking depend on the step size.
-  const drive = biting ? Math.min(e.coupling, takeup, Math.max(0, e.clutch) + dt * 2150) : e.coupling;
+  const drive = biting
+    ? Math.min(e.coupling, takeup, Math.max(0, e.clutch) + dt * (car.gp ? 4350 : 2150))
+    : e.coupling;
   const clutch = clamp(lock, -e.coupling, Math.min(positive, drive));
   e.clutch = clutch;
   e.omega = free - (clutch * dt) / JE;

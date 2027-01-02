@@ -14,7 +14,16 @@ import { Journal } from '../coast/saves.mjs';
 const road = new Circuit();
 const inputs = (m) =>
   gunzipSync(readFileSync(new URL('../coast/media/moment-' + m.id + '.bin', import.meta.url)));
-const load = (m) => new Session(road, { mode: m.mode, seed: m.seed, level: 0, wet: m.wet, scheme: m.scheme });
+const load = (m) =>
+  new Session(road, {
+    mode: m.mode,
+    seed: m.seed,
+    level: m.level ?? 0,
+    gp: !!m.gp,
+    items: !!m.items,
+    wet: m.wet,
+    scheme: m.scheme,
+  });
 test('only a named film and a bounded whole picture index can request a drive', () => {
   assert.equal(atFrame(0), 2);
   for (const m of MOMENTS)
@@ -49,6 +58,7 @@ const state = (r) => ({
   flyby: r.flyby,
   sheet: r.sweep.water?.time,
   order: r.order.map((d) => [d.rank, d.distance, d.station]),
+  items: r.items,
   pack: r.pack.map((c) => [
     c.x,
     c.y,
@@ -108,7 +118,7 @@ for (const m of MOMENTS)
       const controls = new DataView(bytes.buffer, bytes.byteOffset + filmHeader(m).length);
       const cmd = {};
       for (let j = last; j < m.count; j++) {
-        decode(end.race.player.aids, cmd, controls, j * BYTES);
+        decode(end.race.player.aids, cmd, controls, j * BYTES, !!m.items);
         end.tape.advance(end.race, cmd);
         end.log.tick(end.race);
       }

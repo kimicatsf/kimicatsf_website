@@ -30,11 +30,24 @@ export class Take {
       rival = 1,
       guide = true,
       metric = false,
+      items = true,
       lesson = 0,
     } = c;
     if (c.flyby != null && !(Number.isFinite(c.flyby) && c.flyby > 0)) throw Error('Invalid flyby duration');
     this.select(seat);
-    Object.assign(g.p, { quality, sky, wet, level, hud, rival, lesson, steering, guide, imperial: !metric });
+    Object.assign(g.p, {
+      quality,
+      sky,
+      wet,
+      level,
+      hud,
+      rival,
+      lesson,
+      steering,
+      guide,
+      items,
+      imperial: !metric,
+    });
     pad.connect();
     g.journal.data.scheme = scheme;
     g.drive.apply();
@@ -161,6 +174,7 @@ export class Take {
       impacts: r.you.impacts,
       wall: r.you.wall,
       rank: r.you.rank,
+      items: r.items?.pockets[0],
       err: g.drive.venue.stage.renderer.getContext().getError(),
     };
   }

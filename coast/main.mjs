@@ -11,6 +11,7 @@ import { Stereo } from './sound/stereo.mjs';
 import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
+import {items,itemAction,fly} from './ui/items.mjs';
 import {manual,inputs,meters} from './ui/manual.mjs';
 import {hardware,WheelSetup,loadSetup} from './ui/hardware.mjs';
 import { about } from './ui/about.mjs';
@@ -38,7 +39,7 @@ import { bookMoment,startMoment,retryMoment } from './moments.mjs';
 
 import { clips,ClipEditor } from './ui/clips.mjs';
 
-const scenes={pounce,postcard,clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={items,pounce,postcard,clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -71,6 +72,7 @@ class Game{
     this.controls=new Controls(this.dom.driving,{
       action:name=>this.live()?this.act(name):this.nav.move(name),
       live:()=>this.live(),
+      armed:()=>this.scene==='race'&&!!this.session?.race.items,
       device:kind=>this.deviceChanged(kind)
     });
     this.controls.wheel.assign(loadSetup());
@@ -228,6 +230,7 @@ class Game{
       this.controls.poll();
       this.nav.stick(this.controls.controller,ms);
       if(this.scene==='inputs')meters(this);
+      if(this.scene==='items')fly(this,ms);
       if(this.scene==='hardware')this.wheels.poll(ms);
       if(this.scene==='race'&&this.controls.wheel.attached&&!this.controls.wheel.armed){
         if(!this.showCenter){this.toast('Center the wheel and release both pedals.',3200);this.showCenter=true}
@@ -281,6 +284,7 @@ class Game{
   enter(scene,key=null){
     const old=this.scene;
     this.scene=scene;
+    if(old==='items')this.drill=null;
     if(old==='hardware'){this.controls.calibrating=false;this.wheels=null}
     if(scene==='hardware'){this.controls.calibrating=true;this.wheels=new WheelSetup(this)}
     if(old==='finder'){this.finder.close();this.finder=null}
@@ -388,18 +392,18 @@ class Game{
       setTimeout(()=>{if(this.turn===turn)wipe.hidden=true},335);
     }
   }
-  rival(id,wet=this.p.wet){
+  rival(id,wet=this.p.wet,gp=true){
     if(id==='guest'&&this.guest)return Promise.resolve(this.guest);
     const {braking}=this.p;
-    const key=runKey(id==='best'&&braking?'training':id,wet);
+    const key=(gp?'':'77-')+runKey(id==='best'&&braking?'training':id,wet);
     if(!this.library.has(key)){
-      const input=media[id]?binary(runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
+      const input=media[id]?binary((gp?'gp-':'')+runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
       const lap=input.then(bytes=>challenge(this.road,bytes,frame)).catch(err=>{this.library.delete(key);throw err});
       this.library.set(key,lap);
     }
     return this.library.get(key);
   }
-  async launch(mode,seed){
+  async launch(mode,seed,items=this.p.items){
     this.preparing=mode;
     const {p,dom}=this;
     const turn=++this.turn;
@@ -437,7 +441,7 @@ class Game{
     this.report=this.desk=null;
     this.mode=mode;
     try{
-      this.drive.start(mode,opponent,seed);
+      this.drive.start(mode,opponent,seed,items);
       this.drive.venue.render(1/60,1,this.drive.drivingView());
       await frame();
       if(turn!==this.turn)return;
@@ -605,6 +609,7 @@ class Game{
       if(this.scene==='home')return this.launch('sprint');
       return;
     }
+    if(this.scene==='items'&&(name==='arm'||name==='practice-swat'))return itemAction(this,name);
     if(name==='wet'&&(this.scene==='events'||this.scene==='home')){
       this.p.wet=!this.p.wet;
       this.previewLap=null;
@@ -645,7 +650,7 @@ class Game{
     if(name==='again'){
       if(this.session?.moment)return retryMoment(this);
       if(this.session?.race.leg)this.p.lesson=this.session.race.leg.id;
-      return this.launch(this.mode);
+      return this.launch(this.mode,undefined,this.session?.options.items);
     }
     if(name==='abandon')return this.leave();
     if(name==='recover-now')return this.resume(true);

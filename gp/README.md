@@ -1,6 +1,6 @@
 # Kimi Grand Prix
 
-Race car 77 through a miniature San Francisco drawn on the two stripes on Kimi’s cheek. This is the [earlier 3D arcade game](../race-arcade.html). The [home tile](../index.html) now opens [Kimi Coast Circuit](../race.html). The original [classic race](../race-classic.html) is still available through Settings and on devices that cannot start WebGL 2.
+Race car 77 through a miniature San Francisco drawn on the two stripes on Kimi’s cheek. This is the [earlier 3D arcade game](../race-arcade.html). The [home tile](../index.html) now opens [Kimi’s Grand Prix](../race.html). The original [classic race](../race-classic.html) is still available through Settings and on devices that cannot start WebGL 2.
 
 ## Play locally
 

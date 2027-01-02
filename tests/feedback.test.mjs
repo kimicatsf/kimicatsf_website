@@ -130,3 +130,23 @@ test('unsupported and rejected effects cannot spam calls or reject outside the f
   f.send({}, 1, 590);
   f.clear();
 });
+
+test('collect, impact and a double swat stay off the pedal motors and ignore rival duels', () => {
+  const { c } = rolling({}, 0);
+  const cue = (type, i, who, age = 1) => {
+    const driver = new Feedback();
+    driver.tick(c, { ticks: age + 75, items: { events: [{ type, i, who, tick: 75 }] } });
+    assert.equal(driver.left + driver.right, 0);
+    return [driver.strong, driver.weak];
+  };
+  const hit = cue('hit', 0, 1);
+  const launch = cue('cast', 0, 1);
+  const pickup = cue('take', 0, -1);
+  assert.ok(hit[0] > launch[0] && launch[0] > 0);
+  assert.ok(!pickup[0] && pickup[1] > 0);
+  assert.ok(cue('return', 0, 2)[1] > pickup[1]);
+  assert.deepEqual(cue('return', 0, 2, 9), [0, 0]);
+  assert.ok(cue('return', 0, 2, 16)[1] > 0);
+  assert.deepEqual(cue('return', 0, 2, 22), [0, 0]);
+  assert.deepEqual(cue('hit', 2, 1), [0, 0]);
+});

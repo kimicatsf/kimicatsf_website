@@ -1,5 +1,6 @@
+import { fit } from './gp.mjs';
 import { atan2, sin, cos, tanRack } from './scalar.mjs';
-import { hypot, TAU, wrap } from './math.mjs';
+import { hypot, TAU, wrap, smooth } from './math.mjs';
 import { orient, alignment, reaction } from './alignment.mjs';
 import { compound, tire } from './tire.mjs';
 import { residue, wornDepth } from './rubber.mjs';
@@ -108,8 +109,13 @@ function wheel(index) {
   };
 }
 
-export function makeCar(options = {}) {
+function suspension(gp) {
+  const arms = [0, 1, 2, 3].map(wheel);
+  return gp ? arms.map(fit) : arms;
+}
+export function makeCar(options = {}, gp = false) {
   return {
+    gp,
     F: vector(),
     U: vector(),
     R: vector(),
@@ -135,12 +141,15 @@ export function makeCar(options = {}) {
     steer: 0,
     staged: false,
     wake: 0,
+    snag: 0,
+    jet: 0,
+    slick: 0,
     air: bodyAir(),
     trail: freshAir(),
     hit: 0,
     wallHit: 0,
     scrape: 0,
-    wheels: [0, 1, 2, 3].map(wheel),
+    wheels: suspension(gp),
     engine: makeEngine(),
     frame: {},
     matrix: new Float64Array(25),
@@ -163,7 +172,7 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   const yaw = atan2(f.fz, f.fx) + heading;
   const fx = cos(yaw),
     fz = sin(yaw);
-  c.wheels = [0, 1, 2, 3].map(wheel);
+  c.wheels = suspension(c.gp);
   const ws = c.wheels;
   for (const w of ws) {
     road.contact(f.px + fx * w.l - fz * w.d, f.pz + fz * w.l + fx * w.d, s, w.ground);
@@ -254,6 +263,9 @@ function contacts(c, road, sweep) {
     const damper = w.dq * (w.dq > 0 ? w.bump : w.rebound) * (0.46 + 0.54 / (1 + (w.dq / 0.55) ** 2));
     const stop = max(0, w.q - 0.041) ** 2 * 4.2e6 - max(0, -w.q - 0.058) ** 2 * 3.3e6;
     w.spring = w.preload + w.q * w.rate + damper + (w.q - wheels[i ^ 1].q) * w.bar + stop;
+    // A third spring per axle holds the GP floor clear at high speed.
+    // Opposite movements in roll do not load the heave element.
+    if (c.gp) w.spring += max(0, 0.5 * (w.q + wheels[i ^ 1].q) - 0.017) ** 2 * 1.51e7;
   }
 }
 
@@ -322,6 +334,16 @@ export function integrate(c, road, dt, sweep = null) {
   const air = aerodynamics(c, road, dt);
   let lift = air.lift;
   b[0] = air.drag;
+  if (c.jet || c.snag) {
+    // The twin nozzles act along the sprung centreline. Their thrust
+    // fades near terminal speed and shuts off on lift, brake or reverse.
+    const jet =
+      c.engine.gear > 0 && !c.staged
+        ? c.jet * c.throttle * (1 - smooth(0.01, 0.13, c.brake + c.hand)) * smooth(100, 82, c.u)
+        : 0;
+    const drag = c.snag * Math.sign(c.u) * Math.min(16400, Math.abs(c.u) * 532);
+    b[0] += jet * 6050 - drag;
+  }
   b[1] = air.side;
   b[2] = (IU - IR) * wu * wr + air.roll;
   b[3] = (IR - IF) * wr * wf + air.yaw;
@@ -336,6 +358,7 @@ export function integrate(c, road, dt, sweep = null) {
       right = w.right,
       spin = w.spin;
     if (sweep?.water) sweep.water.patch(w, dt);
+    w.slick = c.slick;
     tire(w, dt);
     updateThermal(w, spin, w.front ? air.front.speed : air.rear.speed, dt);
     w.rotation = wrap(w.rotation + dt * w.spin, TAU);

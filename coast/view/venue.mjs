@@ -1,3 +1,4 @@
+import { RacetrackEffects } from './ordnance.mjs';
 import { CARS } from '../core/field.mjs';
 import { Downpour } from './shower.mjs';
 import { Fragments } from './fragments.mjs';
@@ -33,7 +34,9 @@ export class Venue {
     this.road = road;
     this.stage = new Stage(canvas, quality, compact);
     this.lens = new Lens(this.stage, road);
-    this.profile = drivingGuide(new Line(road));
+    this.classic = drivingGuide(new Line(road));
+    this.grandPrix = drivingGuide(this.classic.line, null, true);
+    this.profile = this.classic;
     this.hooked = new WeakSet();
     this.sun = [-0.553, 0.198];
   }
@@ -114,6 +117,7 @@ export class Venue {
       this.gulls = new WesternGulls(stage, road);
       this.clouds = new Clouds(stage, clouds);
       this.fragments = new Fragments(stage, road);
+      this.effects = new RacetrackEffects(stage, road);
       this.rain = new Downpour(stage, road, this.clouds.eddies);
     };
     await Promise.all([districts, surface()]);
@@ -129,6 +133,7 @@ export class Venue {
   }
   attach(session) {
     this.session = session;
+    this.profile = session.race.gp ? this.grandPrix : this.classic;
     const { eddies } = this.clouds;
     const { spray } = this.fragments;
     const reset = () => {
@@ -198,13 +203,14 @@ export class Venue {
     stage.rain(session.race.wet);
     this.rain.shot = shot;
     this.rain.time = time;
-    floor.rain.sync(session.race.sweep.water);
+    floor.rain.sync(session.race.sweep.water, session.race.sweep.water?.guide ?? this.profile);
     floor.imprint.sync(session.race.transfer);
     this.city.flight = time - session.race.flyby;
     this.city.leg = session.race.leg?.id ?? -1;
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     this.clouds.time = this.fragments.time = time;
+    this.effects.update(session.race, pack, time, alpha, reduced, shot);
     stage.draw(dt, time + 10);
     return pack;
   }

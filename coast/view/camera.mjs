@@ -39,6 +39,7 @@ const stateKeys = [
   'load',
   'push',
   'speed',
+  'thrust',
   'bump',
   'pitch',
   'clearance',
@@ -118,7 +119,13 @@ export class Lens {
     const load = this.ease('load', clamp(c.rightG, -1.24, 1.24), 17);
     const vertical = this.ease('vertical', clamp(c.verticalG - 1, -1, 1.41), 32);
     const yawRate = this.ease('turn', clamp(-c.wu, -1.34, 1.34), 14);
-    const travel = this.ease('speed', smooth(4, 57, v), 9);
+    // Let high-downforce cars keep opening up the view through top gear.
+    const travel = this.ease('speed', c.gp ? smooth(2, 84, v) : smooth(4, 57, v), 9);
+    const jet =
+      c.jet && c.engine.gear > 0
+        ? c.jet * c.throttle * (1 - smooth(0.01, 0.13, c.brake + c.hand)) * smooth(100, 82, c.u)
+        : 0;
+    this.thrust = this.ease('thrust', jet, 14);
     this.motion = reduced ? 0 : 1;
     this.push = push;
     this.load = load;
@@ -175,8 +182,14 @@ export class Lens {
     r.crossVectors(f, u);
     const portrait = smooth(1.42, 0.65, aspect);
     const [, station, height] = (low ? MOUNTS.low : MOUNTS.chase).at;
-    const back = -station + motion * (0.235 * push - 0.067 * speed) + 0.19 * portrait;
-    const lift = height + motion * (0.074 * speed + 0.041 * push + 0.021 * this.vertical) + 0.622 * portrait;
+    const back =
+      -station +
+      motion * (0.235 * push - (c.gp ? 0.489 : 0.067) * speed + this.thrust * 0.147) +
+      0.19 * portrait;
+    const lift =
+      height +
+      motion * ((c.gp ? -0.095 : 0.074) * speed + 0.041 * push + 0.021 * this.vertical) +
+      0.622 * portrait;
     pos
       .set(c.x, c.y, c.z)
       .addScaledVector(f, -back)
@@ -198,7 +211,10 @@ export class Lens {
       u.addScaledVector(f, 1.42 * pinch).normalize();
       aim.lerp(c, 0.957 * pinch);
     }
-    const degrees = (low ? 45.3 : 44.9) + motion * (speed * 5.31 + push * 0.52) + 2.82 * portrait;
+    const degrees =
+      (low ? 45.3 : 44.9) +
+      motion * (speed * (c.gp ? 11.41 : 5.31) + push * 0.52 + this.thrust * 4.82) +
+      2.82 * portrait;
     const roll =
       motion *
       (clamp(load, -1, 1) * (low ? 0.017 : 0.011) + 0.066 * shock * this.hitSide * sin(time * 41.53));
@@ -260,7 +276,12 @@ export class Lens {
         .addScaledVector(f, 1)
         .addScaledVector(r, corner * motion)
         .addScaledVector(c.U, -0.169 + pitch * 0.363 - push * 0.009 * motion);
-      field = verticalFov(65.1 + speed * 1.33 * motion, aspect, 1.58, 96);
+      field = verticalFov(
+        65.1 + (speed * (c.gp ? 5.76 : 1.33) + this.thrust * 3.53) * motion,
+        aspect,
+        1.58,
+        96,
+      );
     } else {
       // From the rear grid slots the car ahead can mask the lower lamps
       // at splitter height. Ease down from a higher launch view.
@@ -273,7 +294,7 @@ export class Lens {
         .addScaledVector(r, corner * 0.409 * motion)
         .addScaledVector(c.U, (hood ? -0.207 : -0.029) + 0.527 * pitch);
       field = verticalFov(
-        (hood ? 65.8 : 51.4) + speed * 4.06 * motion,
+        (hood ? 65.8 : 51.4) + (speed * (c.gp ? 9.17 : 4.06) + this.thrust * 4.7) * motion,
         aspect,
         hood ? 1.43 : 1.01,
         hood ? 89.3 : 79.4,

@@ -1,3 +1,4 @@
+import { driveGP, DRAG_GP } from './gp.mjs';
 import { estimate } from './wet.mjs';
 import { APEX } from './apex.mjs';
 import { G, clamp, hypot, mix, spline, wrap } from './math.mjs';
@@ -69,7 +70,7 @@ export class Line {
 // demand at each sample, then use the grip remaining for braking and drive.
 // The backwards and forwards passes wrap around the timing line.
 export function pace(line, settings = {}) {
-  const { grip = 1, braking = 0.79, power = 0.86, top = 61 } = settings;
+  const { gp = false, grip = 1, braking = 0.79, power = 0.86, top = gp ? 85 : 61 } = settings;
   const { n, samples: p } = line;
   const sq = new Float64Array(n);
   const reserve = new Float64Array(n);
@@ -79,9 +80,9 @@ export function pace(line, settings = {}) {
   for (let i = 0; i < n; i++) {
     const a = p[i];
     const friction = settings.water ? grip * estimate(settings.water, a) : grip;
-    const mu = (sideLimit[i] = friction * mix(1.036, 0.522, a.loose));
-    reserve[i] = friction * mix(1.148, 0.647, a.loose);
-    const kz = (normal[i] = a.crown - a.bank * a.k + 0.00104);
+    const mu = (sideLimit[i] = friction * (gp ? mix(1.888, 0.986, a.loose) : mix(1.036, 0.522, a.loose)));
+    reserve[i] = friction * (gp ? mix(1.882, 1.101, a.loose) : mix(1.148, 0.647, a.loose));
+    const kz = (normal[i] = a.crown - a.bank * a.k + (gp ? 0.00225 : 0.00104));
     const k = Math.abs(a.k),
       bank = Math.sign(a.k) * a.bank;
     const limit = (G * (mu - bank)) / Math.max(0.00001, k - mu * kz);
@@ -97,16 +98,16 @@ export function pace(line, settings = {}) {
     for (let i = n - 1; i >= 0; i--) {
       const a = p[i],
         next = sq[(i + 1) % n];
-      const decel = braking * free(i, next) + 0.000627 * next + G * a.grade + 0.132;
+      const decel = braking * free(i, next) + (gp ? 0.000743 : 0.000627) * next + G * a.grade + 0.132;
       sq[i] = Math.max(64, Math.min(sq[i], next + 2 * a.gap * decel));
     }
     for (let i = 0; i < n; i++) {
       const a = p[i],
         j = (i + 1) % n;
-      const thrust = Math.min(10.1, 246 / Math.sqrt(sq[i]));
+      const thrust = gp ? driveGP(Math.sqrt(sq[i])) : Math.min(10.1, 246 / Math.sqrt(sq[i]));
       const drive =
         power * Math.min(thrust, mix(0.782, 0.609, a.loose) * free(i, sq[i])) -
-        0.000707 * sq[i] -
+        (gp ? DRAG_GP : 0.000707) * sq[i] -
         G * a.grade -
         mix(0.16, 0.27, a.loose);
       sq[j] = Math.max(64, Math.min(sq[j], sq[i] + 2 * a.gap * drive));
@@ -118,6 +119,7 @@ export function pace(line, settings = {}) {
     accel[i] = (sq[j] - sq[i]) / (2 * p[i].gap);
   }
   return {
+    gp,
     line,
     speed,
     accel,
@@ -135,5 +137,5 @@ export function pace(line, settings = {}) {
 
 // One speed plan for the on-road chevrons and the dashboard warning.
 // The optional pedal coach has its own more conservative braking margin.
-export const drivingGuide = (line, water = null) =>
-  pace(line, { grip: 0.877, braking: 0.71, power: 0.76, water });
+export const drivingGuide = (line, water = null, gp = false) =>
+  pace(line, { gp, grip: 0.877, braking: 0.71, power: 0.76, water });

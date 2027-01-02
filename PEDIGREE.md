@@ -76,4 +76,4 @@ For a new portrait, place the approved image in [assets/family](assets/family). 
 
 [The map](family-map.js) handles the camera, gestures and keyboard controls. [Profile code](pedigree.js) manages the cards, filters, photo viewer and navigation. The [page styles](pedigree.css) draw on Kimi’s light Seafoam palette in [style.css](style.css). Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
-[Menu](https://kimicatsf.com/index.html) · [About Kimi](https://kimicatsf.com/about.html) · [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) · [Favorite Products](https://kimicatsf.com/favorites.html) · [Kimi Coast Circuit](https://kimicatsf.com/race.html) · [Bengal Advice](https://kimicatsf.com/advice.html)
+[Menu](https://kimicatsf.com/index.html) · [About Kimi](https://kimicatsf.com/about.html) · [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) · [Favorite Products](https://kimicatsf.com/favorites.html) · [Kimi’s Grand Prix](https://kimicatsf.com/race.html) · [Bengal Advice](https://kimicatsf.com/advice.html)

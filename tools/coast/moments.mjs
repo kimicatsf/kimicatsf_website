@@ -14,7 +14,7 @@ import { Session } from '../../coast/session.mjs';
 import { TestPad, Wheel } from './capture/tester.mjs';
 import { testLap } from './controls.mjs';
 
-const source = { sprint: 'Sprint', wet: 'BlueHour', onboard: 'Onboard' };
+const source = { sprint: 'Sprint', wet: 'BlueHour', onboard: 'Onboard', yarn: 'Grand_Prix' };
 const logs = process.argv.indexOf('--logs');
 const road = new Circuit();
 function stick() {
@@ -31,11 +31,16 @@ function stick() {
   });
   return trace;
 }
+const only = process.argv.indexOf('--only');
+if (only >= 0 && !MOMENTS.some((m) => m.id === process.argv[only + 1])) throw Error('Unknown recording');
 for (const m of MOMENTS) {
+  if (only >= 0 && process.argv[only + 1] !== m.id) continue;
   const s = new Session(road, {
     mode: m.mode,
     wet: m.wet,
-    level: 0,
+    level: m.level ?? 0,
+    gp: !!m.gp,
+    items: !!m.items,
     seed: m.seed,
     steering: m.mode === 'trial' ? 'sport' : 'wheel',
   });
@@ -45,7 +50,7 @@ for (const m of MOMENTS) {
       ? null
       : JSON.parse(readFileSync(join(process.argv[logs + 1], source[m.id] + '.json'), 'utf8')).log;
   const pad = new TestPad();
-  const pilot = m.mode === 'sprint' ? new Wheel(r, { wait: 78 }) : null;
+  const pilot = m.mode === 'sprint' ? new Wheel(r, { wait: 78, skill: m.items ? 2 : 1 }) : null;
   const trace = pilot ? null : stick();
   let samples = 0;
   for (let i = 0; i < m.count + 1 && !r.finished; i++) {
@@ -56,6 +61,8 @@ for (const m of MOMENTS) {
       throttle: deadzone(buttons[7].value, 0.025, 1),
       brake: deadzone(buttons[6].value, 0.025, 1),
       reverse: buttons[3].pressed,
+      fire: buttons[0].pressed,
+      back: buttons[1].pressed,
     });
     if (log && i % 12 === 1) {
       const c = r.player;

@@ -1,3 +1,4 @@
+import { armory, armKey } from './armory.mjs';
 import { clamp } from '../core/math.mjs';
 import { detailed } from '../core/options.mjs';
 import { HEIGHT, WIDTH, Patches, gauges, instrumentFrame } from './grip.mjs';
@@ -40,7 +41,7 @@ function frame(g) {
   const lo = between ? grips.right : shift.right || left;
   const hi = between ? hands.left : lever.left;
   const room = space(lo, hi);
-  const pocket = room >= 0.58;
+  const pocket = room >= (g.session.race.items && w < 355 ? 0.46 : 0.58);
   const dialScale = pocket ? Math.min(room, scale, between ? 1.51 : 0.94) : Math.min(scale, 0.94);
   const dialX = pocket
     ? clamp((left + right) * 0.5, lo + 8 + 86 * dialScale, hi - 8 - 86 * dialScale)
@@ -64,7 +65,11 @@ function frame(g) {
   const clear = Math.min(middle - left - 214 * size, end - 181 * size - middle) > 150 * scale;
   const cueY =
     stacked || w < 500
-      ? Math.max(top + 200 * scale, h * 0.241)
+      ? Math.max(
+          top + 200 * scale,
+          h * 0.241,
+          g.session.race.items ? top + margin + tools.offsetHeight + 80 * size : 0,
+        )
       : clear
         ? top + 26 * scale
         : top + (g.session.target ? 123 : 88) * scale;
@@ -80,6 +85,8 @@ function frame(g) {
       : null;
   return {
     grid,
+    toolsBottom: top + margin + tools.offsetHeight,
+    armed: !!g.session?.race?.items,
     w,
     h,
     left,
@@ -108,7 +115,10 @@ export function trafficFrame(view, touch, forces, full) {
   const { h, left, right, top, bottom, scale: u, size: q, wide, narrow, padTop } = view;
   const x = touch ? (forces?.radarX ?? left + 58 * u) : left + (narrow ? 61 : 284) * u;
   let y = bottom - 59 * u;
-  if (touch) y = forces?.radarY ?? (h > 570 ? top + (wide ? 352 : 274) * q : top + 138 * u);
+  if (touch)
+    y =
+      forces?.radarY ??
+      (h > 570 ? top + ((wide ? 352 : 274) + (view.armed ? 78 : 0)) * q : top + (view.armed ? 205 : 138) * u);
   else if (narrow) y = h < 610 ? top + 138 * u : bottom - (forces ? 261 : 181) * u;
   const m = 1.26 * u;
   let height = Math.min(0.578 * h, (touch ? padTop : bottom) - 23 * u);
@@ -133,7 +143,8 @@ export class Instruments {
     this.cue = new BrakingCue();
     this.radar = new Radar();
     this.meter = new Patches();
-    driving.innerHTML = thumbs();
+    driving.innerHTML = thumbs(!!g.session.race.items);
+    this.fire = driving.querySelector('[data-drive="fire"]');
     this.marker = trailTag(g);
     this.lever = driving.querySelector('[data-drive="reverse"]');
     this.best = g.journal.best(g.session.race, g.session.usedCoach)?.time;
@@ -200,6 +211,7 @@ export class Instruments {
     }
     const handing = s.remaining > 0 || r.ticks - s.rejoined < 96;
     const following = this.marker && trailCue(g, this.marker);
+    armKey(this);
     if (p.hud === 'off' && this.blank && !handing) return;
     ctx.clearRect(0, 0, w, h);
     this.blank = p.hud === 'off';
@@ -237,7 +249,16 @@ export class Instruments {
       } else if (!touch)
         this.locator.render(ctx, s, left, bottom - (wide ? 157 : 123) * u, u, p.imperial, wide, goal);
       else if (h > 570)
-        this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false, goal);
+        this.locator.render(
+          ctx,
+          s,
+          left,
+          top + ((wide ? 168 : 99) + (r.items ? 78 : 0)) * q,
+          q * 0.91,
+          p.imperial,
+          false,
+          goal,
+        );
     }
     if (!handing && r.pack.length > 1) {
       const alpha = this.radar.find(r, back);
@@ -247,6 +268,7 @@ export class Instruments {
         this.radar.edges(ctx, f.start, f.end, f.height, f.m, !mirrors?.[0].inView, !mirrors?.[1].inView);
       }
     }
+    armory(this, full && wide);
     if (roll || r.finished) {
       const y = r.finished
         ? Math.max(top + 72 * u, h * (narrow ? 0.29 : 0.176))

@@ -189,12 +189,12 @@ export class Drive {
       }));
     }
   }
-  start(mode,opponent,seed=(Math.random()*0x100000000)>>>0){
+  start(mode,opponent,seed=(Math.random()*0x100000000)>>>0,items=this.game.p.items){
     const g=this.game;
     const {p,journal}=g;
     // Restore detail behind the start transition, away from a live corner.
     if(this.budget.beginRace())this.apply();
-    const options=setup(mode,p,journal.scheme);
+    const options=setup(mode,{...p,items},journal.scheme);
     if(mode==='prix'||mode==='sprint')options.seed=seed;
     if(opponent){
       options.target=opponent;
@@ -210,7 +210,7 @@ export class Drive {
     const g=this.game;
     const {controls,p}=g;
     session.stepHooks.push(r=>{
-      if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player);
+      if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player,r);
     });
     g.session=session;
     g.hud=new Instruments(g);

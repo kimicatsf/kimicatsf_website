@@ -13,11 +13,14 @@ const pedals = new Set([
   'ArrowLeft',
   'ArrowRight',
   'Space',
+  'ShiftLeft',
+  'ShiftRight',
   'KeyB',
   'KeyZ',
   'KeyX',
 ]);
 const events = {
+  KeyJ: 'fire',
   KeyC: 'camera',
   KeyH: 'lookout',
   KeyT: 'retry-bend',
@@ -54,7 +57,8 @@ const normal = (x) => Number(!!x);
 // Keyboard state, live touch pointers and standard gamepad axes remain
 // separate. Releasing one must never cancel an unrelated finger or key.
 export class Controls {
-  constructor(root, { action, live, device }) {
+  constructor(root, { action, live, device, armed = () => false }) {
+    this.armed = armed;
     this.root = root;
     this.action = action;
     this.live = live;
@@ -94,6 +98,7 @@ export class Controls {
     if (!this.live()) return this.action(name);
     if (name === 'upshift') this.once.shift = 1;
     else if (name === 'downshift') this.once.shift = -1;
+    else if (name === 'fire') this.once.fire = this.armed();
     else if (name === 'reset' || name === 'reverse') this.once[name] = true;
     else this.action(name);
   }
@@ -106,7 +111,8 @@ export class Controls {
       e.preventDefault();
       if (e.repeat) return;
       this.use('keys');
-      if (pedals.has(code)) this.keys.add(code);
+      if (code === 'Space' && this.armed()) this.queue('fire');
+      else if (pedals.has(code)) this.keys.add(code);
       else this.queue(events[code]);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -168,6 +174,15 @@ export class Controls {
           : name === 'throttle' || name === 'brake'
             ? clamp(1 - (e.clientY - p.origin) / stroke, 0, 1)
             : 1;
+      // Flick up from the accelerator to fire while holding a line.
+      // The original pointer keeps the pedal, even over another button.
+      if (name === 'throttle' && this.armed() && !down) {
+        if (!p.fired && e.clientY < rect.top - 9 && e.clientY < p.origin - 29) {
+          this.queue('fire');
+          p.fired = true;
+        }
+        if (p.fired && e.clientY >= rect.top + 5) p.fired = false;
+      }
       p.name = name;
       p.button = button;
       if (down) this.pointers.set(id, p);
@@ -265,7 +280,7 @@ export class Controls {
     pad.keys = !!arrow;
     pad.throttle = deadzone(analog(7), 0.025, 1);
     pad.brake = deadzone(analog(6), 0.025, 1);
-    pad.hand = normal(press(0));
+    pad.hand = normal(press(13) || (press(0) && !this.armed()));
     pad.back = press(1);
     pad.look = deadzone(active.axes[2] || 0, 0.153, 0.963);
     let held = 0;
@@ -278,6 +293,7 @@ export class Controls {
     const rising = held & ~this.held;
     this.held = held;
     const racing = this.live();
+    if (racing && this.armed() && rising & 1) this.queue('fire');
     for (let i = 0; i < 16; i++)
       if (rising & (1 << i) && padEvents[i]) {
         if (racing && (i < 2 || i >= 12)) continue;
@@ -299,7 +315,7 @@ export class Controls {
     raw.steer = key || pad.steer || 0;
     raw.throttle = has('KeyW') || has('ArrowUp') ? 1 : pad.throttle || 0;
     raw.brake = has('KeyS') || has('ArrowDown') ? 1 : pad.brake || 0;
-    raw.hand = has('Space') ? 1 : pad.hand || 0;
+    raw.hand = has('Space') || has('ShiftLeft') || has('ShiftRight') ? 1 : pad.hand || 0;
     raw.back = has('KeyB') || !!pad.back;
     raw.wheel = false;
     if (this.wheel.armed && !this.calibrating) {
@@ -321,6 +337,8 @@ export class Controls {
       } else if (p.name === 'back') raw.back = true;
       else raw[p.name] = Math.max(raw[p.name], p.amount);
     }
+    raw.fire = !!this.once.fire;
+    this.once.fire = false;
     raw.reverse = !!this.once.reverse;
     raw.reset = !!this.once.reset;
     raw.shift = this.once.shift || 0;

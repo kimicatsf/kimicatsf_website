@@ -49,7 +49,7 @@ function mast(c, mark) {
   if (mark) c.drawImage(mark, 66, 65, 310, (310 * 250) / 1052);
   else text(c, 'Kimi', 74, 142, 112, 600, milk, 'left', -4, 'Fraunces');
   rect(c, 427, 54, 2, 100, '#698479');
-  text(c, 'Coast Circuit', 478, 142, 110, 600, milk, 'left', -4.7, 'Fraunces', 703);
+  text(c, 'Kimi’s Grand Prix', 478, 142, 110, 600, milk, 'left', -4.7, 'Fraunces', 703);
   c.save();
   c.transform(1, 0, -0.374, 1, 1215, 0);
   for (let i = 0; i < 3; i++) rect(c, 22 + i * 77, 0, 70, 211, tints[i]);

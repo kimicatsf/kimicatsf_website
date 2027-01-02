@@ -1,3 +1,4 @@
+import { brakeGP, driveGP, DRAG_GP, gradientGP, gripGP, rearGP } from './gp.mjs';
 import { METRICS as CAR, WHEELBASE } from './formula.mjs';
 import { atan2, atan, sin } from './scalar.mjs';
 import { G, clamp, hypot, mix, sat, smooth } from './math.mjs';
@@ -33,15 +34,17 @@ export class Pilot {
     // Include the high-speed load on the front wing when limiting
     // corrective steering. A constant cap asks the car to run wide
     // even when there is still lateral grip on a fast, tightening bend.
-    const grip = mix(1.086 + 0.00013 * v * v, 0.61, here.loose);
+    const grip = car.gp ? 0.933 * gripGP(v, here.loose) : mix(1.086 + 0.00013 * v * v, 0.61, here.loose);
     const limitK = (G * grip) / Math.max(v * v, 25);
     const k = approach ? clamp(requested, -limitK, limitK) : requested;
     const lateral = (v * v * k) / G;
-    const slip = CAR.back * k - lateral / (20.57 - 13.59 * here.loose);
+    const fraction = Math.min(1, Math.abs(lateral) / grip);
+    const slip =
+      CAR.back * k - lateral / (car.gp ? rearGP(v, here.loose, fraction) : 20.57 - 13.59 * here.loose);
     cmd.rack =
       atan(WHEELBASE * k) +
-      (0.018 + 0.016 * here.loose) * lateral +
-      (approach ? 0.157 : 0.116) * (v * k + car.wu) +
+      (car.gp ? gradientGP(v, here.loose, fraction) : 0.018 + 0.016 * here.loose) * lateral +
+      (car.gp ? 0.127 - 0.059 * smooth(32, 71, v) : approach ? 0.157 : 0.116) * (v * k + car.wu) +
       0.84 * (beta - slip) * smooth(3, 9, v);
     if (approach) {
       target.speed = approach.speed;
@@ -54,13 +57,13 @@ export class Pilot {
         Math.max(0, target.accel) * 0.92 +
         G * here.grade +
         0.15 +
-        0.000676 * v * v,
-      -14,
-      12,
+        (car.gp ? DRAG_GP : 0.000676) * v * v,
+      car.gp ? -33 : -14,
+      car.gp ? 19 : 12,
     );
-    const power = Math.min(12.48, 249 / Math.max(3, v));
+    const power = car.gp ? driveGP(v) : Math.min(12.48, 249 / Math.max(3, v));
     cmd.throttle = sat((demand + 0.43) / (power + 0.43));
-    cmd.brake = sat((-demand - 0.6) / mix(17.72, 14.5, here.loose));
+    cmd.brake = sat((-demand - 0.6) / (car.gp ? brakeGP(here.loose) : mix(17.72, 14.5, here.loose)));
     // The driven axle also supplies lateral force. Close the throttle
     // progressively if the rear slip exceeds the expected slip in the turn.
     const drift = Math.abs(beta - slip);
