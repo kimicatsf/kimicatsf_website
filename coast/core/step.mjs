@@ -1,5 +1,6 @@
 import { atan, atan2, power } from './scalar.mjs';
 import { clamp, approach, mix, smooth, sat } from './math.mjs';
+import { rawGP } from './gp.mjs';
 import { METRICS } from './formula.mjs';
 import { integrate, synchronize } from './rig.mjs';
 import { walls, cars, skidPlate } from './collision.mjs';
@@ -33,7 +34,7 @@ export function controls(c, cmd, dt = DT) {
   const counter = beta * stick * Math.sign(c.u) > 0 ? smooth(0.045, 0.44, Math.abs(beta)) : 0;
   const range = Math.min(
     LOCK,
-    atan(34.2 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v)) + 0.46 * counter,
+    (c.gp ? rawGP(v) : atan(34.2 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v))) + 0.46 * counter,
   );
   const target = stick * scale * range;
   const releasing = target * c.steer <= 0 || Math.abs(target) < Math.abs(c.steer);

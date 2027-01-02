@@ -1,4 +1,4 @@
-import { challenge, DYNAMICS, GHOST_BYTES } from './tape.mjs';
+import { challenge, compatible, GHOST_BYTES } from './tape.mjs';
 
 // A regular PNG with one private ancillary chunk. Its data is the same
 // small binary command stream used for a local time trial. No identifiers,
@@ -82,7 +82,7 @@ export function writeCard(image, commands) {
 export function readCard(image) {
   const { run } = scan(image);
   if (!run) throw Error(missing);
-  if (run[7] !== DYNAMICS) throw Error(incompatible);
+  if (!compatible(run[7])) throw Error(incompatible);
   return new Uint8Array(run);
 }
 

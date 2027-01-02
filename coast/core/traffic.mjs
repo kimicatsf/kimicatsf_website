@@ -37,7 +37,8 @@ export function character(index, level = 1, seed = DEFAULT_SEED) {
 }
 
 export class Traffic {
-  constructor(road, water = null) {
+  constructor(road, water = null, gp = false) {
+    this.gp = gp;
     this.water = water;
     this.road = road;
     this.both = new Line(road, PAIR);
@@ -80,6 +81,7 @@ export class Competitor {
   constructor(traffic, settings) {
     this.traffic = traffic;
     if (traffic.water) settings = { ...settings, water: traffic.water };
+    if (traffic.gp) settings = { ...settings, gp: true, top: settings.top * 1.374 };
     this.spec = settings;
     const road = traffic.road;
     this.plan = pace(new Line(road, settings.line), settings);
@@ -162,7 +164,7 @@ export class Competitor {
       ahead = Infinity,
       front = null;
     const amount = (this.formation = this.grid
-      ? smooth(11.7 - 0.64 * spec.bold, 8.36 - 0.47 * spec.bold, this.ticks * DT)
+      ? smooth(11.7 - 0.64 * spec.bold, 8.36 - 0.47 * spec.bold, this.ticks * DT * (traffic.gp ? 1.52 : 1))
       : 0);
     // Bound the corridor by the actual road edges. A fixed distance
     // from the fast line would squeeze a rival when the line crosses
@@ -360,8 +362,8 @@ export class Competitor {
     const diff = this.conflict - this.active;
     this.merge += clamp((10 * diff - 6.2 * this.merge) * DT, -2.28 * DT, 2.28 * DT);
     const a = (this.active = sat(this.active + DT * this.merge));
-    const vmax = 1.824 + 0.746 * this.spec.bold + this.formation * 0.834;
-    const accel = mix(3.83, 2.451, this.info.loose || 0) + this.formation * 2.11;
+    const vmax = (1.824 + 0.746 * this.spec.bold + this.formation * 0.834) * (traffic.gp ? 1.33 : 1);
+    const accel = (mix(3.83, 2.451, this.info.loose || 0) + this.formation * 2.11) * (traffic.gp ? 1.7 : 1);
     this.lateral = clamp(
       this.lateral +
         clamp((10 * (this.desire - this.lane) - 5.9 * this.lateral) * DT, -accel * DT, accel * DT),
@@ -395,7 +397,7 @@ export class Competitor {
     const cmd = drive.run(car, aim, this.limit, target);
     // A slower rival opens the throttle less. No change is made inside
     // either the engine model or the tire calculation.
-    const launch = this.grid ? smooth(7.25, 5.87, this.ticks * DT) : 0;
+    const launch = this.grid ? smooth(7.25, 5.87, this.ticks * DT * (traffic.gp ? 1.52 : 1)) : 0;
     cmd.throttle = min(cmd.throttle, mix(0.48 + 0.625 * this.spec.power, 1, launch));
     return cmd;
   }

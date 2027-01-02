@@ -1,5 +1,5 @@
 import { RATE } from './step.mjs';
-import { BYTES, DYNAMICS, RESET, decode } from './tape.mjs';
+import { BYTES, FORMULA_77, RESET, decode } from './tape.mjs';
 import { clamp } from './math.mjs';
 
 // Positions in the films are zero-based frame numbers at 60 fps. The
@@ -60,7 +60,7 @@ export const momentAt = (hash) => {
   const reel = MOMENTS.find((m) => m.id === found[1]);
   return reel && +found[2] < Math.ceil(reel.count / (RATE / 60)) + 120 ? { reel, frame: +found[2] } : null;
 };
-export const filmHeader = (m) => [75, 67, 77, 49, RATE, BYTES, DYNAMICS, m.code];
+export const filmHeader = (m) => [75, 67, 77, 49, RATE, BYTES, FORMULA_77, m.code];
 export function filmRange(s, frame) {
   const { from, end } = s.window;
   return clamp(atFrame(frame), from, end);
@@ -74,6 +74,7 @@ export async function screenRun(s, m, bytes, yieldFrame) {
     header = filmHeader(m);
   if (
     !MOMENTS.includes(m) ||
+    r.gp ||
     r.mode !== m.mode ||
     r.seed !== m.seed ||
     r.wet !== m.wet ||

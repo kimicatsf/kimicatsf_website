@@ -2,7 +2,7 @@ import { clamp, sat, smooth, TAU } from '../core/math.mjs';
 import { bridge, exposed } from '../core/canopy.mjs';
 import { boundary } from '../core/boundary.mjs';
 import { MOUNTS } from '../core/cell.mjs';
-import { FINAL } from '../core/power.mjs';
+import { finalDrive } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
 import { Positions } from './geometry.mjs';
@@ -167,7 +167,7 @@ export class Snapshot {
       a[k++] = e.clutch;
       // A rear differential follows the average of its two half shafts.
       // Keep the tooth frequency independent of a locked front wheel.
-      a[k++] = (c.wheels[2].spin + c.wheels[3].spin) * FINAL * 0.5;
+      a[k++] = (c.wheels[2].spin + c.wheels[3].spin) * finalDrive(c.gp) * 0.5;
       a[k++] = c.brake;
       a[k++] = c.speed;
       a[k++] = c.wake;

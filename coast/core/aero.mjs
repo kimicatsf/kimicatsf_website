@@ -1,5 +1,6 @@
 import { smooth, sat, mix, delta } from './math.mjs';
 import { sin } from './scalar.mjs';
+import { GP } from './gp.mjs';
 import { AERO } from './formula.mjs';
 import { PORTALS } from './bore.mjs';
 import { alphabet, exposure } from './shelter.mjs';
@@ -81,7 +82,8 @@ function axle(p, car, road, a, b, front, dt) {
   // At normal rake, 47% of the negative lift acts at the front axle.
   // The drag/thrust couple transfers some of that load to the rear.
   const windage = 1 + (0.212 * yaw) / (yaw + 0.134);
-  p.drag = -0.5 * pressure * AERO.drag * abs(u) * u * windage * (1 - DRAG_RELIEF * wake);
+  const wing = car.gp ? GP : AERO;
+  p.drag = -0.5 * pressure * wing.drag * abs(u) * u * windage * (1 - DRAG_RELIEF * wake);
   const depression = (a.q + b.q) * 0.5;
   // A shallow floor gains load as it approaches the road, then loses
   // flow as the gap closes. A raised or airborne axle loses suction.
@@ -90,10 +92,10 @@ function axle(p, car, road, a, b, front, dt) {
     0.067 * smooth(0, 0.025, depression) -
     0.237 * smooth(0.035, 0.064, depression) -
     0.197 * smooth(0, 0.055, -depression);
-  const share = AERO.front - 0.056 * wake;
+  const share = (car.gp ? GP.balance : AERO.front) - 0.056 * wake;
   p.lift =
     -pressure *
-    AERO.downforce *
+    wing.downforce *
     max(0, u) ** 2 *
     (front ? share : 1 - share) *
     floor *

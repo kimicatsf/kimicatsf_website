@@ -1,3 +1,4 @@
+import { gradientGP, gripGP } from './gp.mjs';
 import { METRICS as CAR, WHEELBASE } from './formula.mjs';
 import { atan2, tanRack } from './scalar.mjs';
 import { G, clamp, mix, approach, smooth, softZero } from './math.mjs';
@@ -21,9 +22,12 @@ export function stability(c, dt) {
     const ground = wheels[i].ground;
     dust += 0.25 * Math.min(1, ground.gravel + ground.shoulder);
   }
-  const available = mix(1.204 + 0.000155 * v * v, 0.629, dust);
+  const available = c.gp ? gripGP(v, dust) : mix(1.204 + 0.000155 * v * v, 0.629, dust);
   const maxYaw = (G * available) / v;
-  const steady = (v * tanRack(c.steer)) / (WHEELBASE + (v * v * mix(0.018, 0.046, dust)) / G);
+  const used = Math.min(1, Math.abs(c.rightG) / available);
+  const steady =
+    (v * tanRack(c.steer)) /
+    (WHEELBASE + (v * v * (c.gp ? gradientGP(v, dust, used) : mix(0.018, 0.046, dust))) / G);
   const aim = clamp(steady, -maxYaw, maxYaw);
   e.desired += (aim - e.desired) * Math.min(1, dt / (0.093 + dust * 0.035));
   const yaw = -c.wu;
@@ -34,7 +38,7 @@ export function stability(c, dt) {
   const engage = smooth(5, 10, v);
   // An excess of yaw and a slipping rear axle call for the outside
   // front. If the nose pushes wide, use the inside rear at lower pressure.
-  const threshold = counter ? 0.062 : 0.144;
+  const threshold = c.gp ? (counter ? 0.125 : 0.196) : counter ? 0.062 : 0.144;
   const rotation = softZero(error, threshold + 0.058 * Math.abs(e.desired));
   const demand =
     counter || Math.abs(slip) > 0.042

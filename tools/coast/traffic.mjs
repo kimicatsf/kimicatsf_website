@@ -6,7 +6,7 @@ import { METRICS } from '../../coast/core/formula.mjs';
 import { DT } from '../../coast/core/step.mjs';
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads';
 function trial(road, mode, level, seed, firstLap) {
-  const r = new Race(road, { mode, level, seed, wet: process.env.WET === '1' });
+  const r = new Race(road, { mode, level, seed, gp: process.env.GP === '1', wet: process.env.WET === '1' });
   const laps = firstLap ? 1 : r.laps;
   const field = r.players.map(() => ({ edge: 0, hit: 0, peak: 0, at: 0 }));
   const driver = r.drivers[0];

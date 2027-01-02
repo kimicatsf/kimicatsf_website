@@ -181,7 +181,7 @@ function brief(g, leg) {
   const trace = g.school ? referenceRun(g.school, leg).trace : null;
   const rolling = id && trace ? rate(trace.at(0).speed, p.imperial) + ' ' + unit(p.imperial) : '';
   const start = id ? 'Rolling start' : 'Standing start';
-  const best = journal.best({ leg, wet: p.wet }, p.braking);
+  const best = journal.best({ gp: true, leg, wet: p.wet }, p.braking);
   const metres = p.imperial ? distance(leg.length, true) : Math.round(leg.length) + ' m';
   return `<div class="binder lesson">
  <div class="run-nav">

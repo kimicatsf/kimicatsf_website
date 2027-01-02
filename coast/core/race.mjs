@@ -27,7 +27,8 @@ export const LEVELS = ['Rookie', 'Club', 'Pro'];
 export const TRIAL_SEED = 770707;
 const lightsWait = 39,
   lampStep = 75;
-export const startSequence = (seed) => lightsWait + 4 * lampStep + 109 + Math.round(64 * randomStream(seed)());
+export const startSequence = (seed) =>
+  lightsWait + 4 * lampStep + 109 + Math.round(64 * randomStream(seed)());
 export function lamps(countdown, elapsed) {
   if (elapsed >= 0) return 0;
   return clamp(1 + Math.floor((elapsed + countdown - lightsWait) / lampStep), 0, 5);
@@ -37,12 +38,12 @@ export function lamps(countdown, elapsed) {
 // Let the rest of the grid race on, avoiding a parked car at the line.
 const up = { throttle: 1 },
   zero = {};
-function grid(road, players, aids) {
+function grid(road, players, aids, gp) {
   return players.map((_, index) => {
     const slot = index ? index - 1 : players.length - 1;
     const s = road.start - 5.405 - 6 * slot;
     const lateral = players.length === 1 ? 0 : slot % 2 ? 2.18 : -2.18;
-    const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }), road, s, lateral);
+    const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }, gp), road, s, lateral);
     c.entry = players[index];
     if (!index) {
       c.pane = clearScreen();
@@ -96,14 +97,15 @@ export class Race {
     this.rolling = !!this.leg?.id;
     this.seed = this.mode === 'trial' || this.leg ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
     this.players = CARS.slice(0, event.count);
+    this.gp = !!options.gp;
     this.wet = !!options.wet;
-    this.sweep.water = this.wet ? new Sheet(road) : null;
+    this.sweep.water = this.wet ? new Sheet(road, this.gp) : null;
     this.canopy = this.wet ? bridge(road) : null;
-    this.traffic = new Traffic(road, this.sweep.water);
+    this.traffic = new Traffic(road, this.sweep.water, this.gp);
     this.drivers = this.players.map(
       (id, i) => new Competitor(this.traffic, character(id, i ? this.level : 1, this.seed)),
     );
-    this.pack = grid(road, this.players, options.aids);
+    this.pack = grid(road, this.players, options.aids, this.gp);
     this.player = this.pack[0];
     for (let i = 1; i < this.drivers.length; i++) this.drivers[i].grid = this.pack[i].frame.d;
     this.loops = this.leg

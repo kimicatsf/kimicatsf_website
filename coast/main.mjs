@@ -388,12 +388,12 @@ class Game{
       setTimeout(()=>{if(this.turn===turn)wipe.hidden=true},335);
     }
   }
-  rival(id,wet=this.p.wet){
+  rival(id,wet=this.p.wet,gp=true){
     if(id==='guest'&&this.guest)return Promise.resolve(this.guest);
     const {braking}=this.p;
-    const key=runKey(id==='best'&&braking?'training':id,wet);
+    const key=(gp?'':'77-')+runKey(id==='best'&&braking?'training':id,wet);
     if(!this.library.has(key)){
-      const input=media[id]?binary(runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
+      const input=media[id]?binary((gp?'gp-':'')+runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
       const lap=input.then(bytes=>challenge(this.road,bytes,frame)).catch(err=>{this.library.delete(key);throw err});
       this.library.set(key,lap);
     }

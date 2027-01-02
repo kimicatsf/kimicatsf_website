@@ -1,3 +1,4 @@
+import { gpCompound } from './gp.mjs';
 import { REAR } from './formula.mjs';
 import { wetGrip } from './wet.mjs';
 import { atan2, power } from './scalar.mjs';
@@ -37,6 +38,7 @@ export function compound(wheel) {
     stiffness *
     load *
     mix(mix(wheel.front ? 19.74 : 20.57, wheel.front ? 6.72 : 6.98, gravel), 4.75, shoulder);
+  if (wheel.gp) gpCompound(wheel, gravel, shoulder);
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
   // On hard ground the rubber compound limits force. On loose ground
   // the strength of the shearing gravel accounts for more of the limit.

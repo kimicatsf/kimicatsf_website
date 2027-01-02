@@ -29,7 +29,11 @@ export function rivals(g) {
 }
 function description(g) {
   const { event, p } = g;
-  const info = g.journal.best({ mode: event, level: p.level, wet: p.wet }, p.braking);
+  const classic =
+    event === 'trial' &&
+    ((p.rival === 'guest' && g.guest?.tape.options.gp === false) ||
+      (p.rival === 'best' && !g.journal.readLap(p.braking, p.wet, true)));
+  const info = g.journal.best({ gp: !classic, mode: event, level: p.level, wet: p.wet }, p.braking);
   const time = info?.time;
   let title, extra;
   if (event === 'sprint') {
@@ -63,6 +67,7 @@ function description(g) {
       event === 'free'
         ? 'Wet road. Explore the shore or follow a photo clue.'
         : 'Wet race. Brake early and watch the painted lines.';
+  if (classic) title = 'Formula 77 lap. Both cars use the earlier setup.';
   return `<div class="brief"><p>${title}</p><span>${p.braking ? 'Brake coach on' : extra}</span></div>`;
 }
 

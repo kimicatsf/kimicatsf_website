@@ -107,6 +107,7 @@ export class Tape {
     this.pages = [];
     this.options = {
       mode: race.mode,
+      gp: race.gp,
       wet: race.wet,
       lesson: race.leg?.id,
       level: race.level,
@@ -181,6 +182,7 @@ export class Tape {
     if (this.first || count > MAX_GHOST) throw Error('Run too long');
     const bytes = new Uint8Array(HEADER + BYTES * count);
     bytes.set(SIGNATURE);
+    bytes[7] = this.options.gp ? DYNAMICS : FORMULA_77;
     // Header byte 6 is the surface bit. Each ghost runs on its
     // own surface, with the same model and route as the live car.
     bytes[SURFACE] = Number(this.options.wet);
@@ -233,7 +235,9 @@ export class Playback {
 
 // Rev the dynamics byte and regenerate the bundled command streams
 // whenever a physics change makes old inputs describe a different run.
-export const DYNAMICS = 8;
+export const FORMULA_77 = 8;
+export const DYNAMICS = 9;
+export const compatible = (version) => version === DYNAMICS || version === FORMULA_77;
 const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, DYNAMICS];
 const HEADER = SIGNATURE.length;
 const SURFACE = 6;
@@ -247,7 +251,9 @@ export class Ghost {
       bytes.length > GHOST_BYTES ||
       bytes.length < HEADER + 8 ||
       (bytes.length - HEADER) % 8 ||
-      SIGNATURE.some((v, i) => (i === SURFACE ? bytes[i] > 1 : bytes[i] !== v))
+      SIGNATURE.some((v, i) =>
+        i === SURFACE ? bytes[i] > 1 : i === 7 ? !compatible(bytes[i]) : bytes[i] !== v,
+      )
     )
       throw Error('Wrong recording format');
     const view = new DataView(bytes.buffer, bytes.byteOffset + HEADER, bytes.byteLength - HEADER);
@@ -258,7 +264,7 @@ export class Ghost {
       if (bit & RESET || (bit & 96) === 96 || view.getInt16(i * BYTES, true) < -32767)
         throw Error('Invalid trial command');
     }
-    this.race = new Race(road, { mode: 'trial', wet: !!bytes[SURFACE] });
+    this.race = new Race(road, { mode: 'trial', gp: bytes[7] === DYNAMICS, wet: !!bytes[SURFACE] });
     this.cmd = {};
     this.at = 0;
   }

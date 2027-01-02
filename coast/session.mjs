@@ -16,7 +16,11 @@ export class Session {
     const { mode, level, seed, steering = 'sport', aids = {}, braking = false } = options;
     this.road = road;
     this.options = options;
-    this.race = new Race(road, { mode, level, seed, aids, wet: options.wet, lesson: options.lesson });
+    // A visitor's lap card sets the car as well as the weather. Older
+    // Formula 77 inputs keep the chassis and steering they were driven on.
+    const matching = mode === 'trial' || mode === 'nine' ? options.target?.tape?.options : null;
+    const gp = matching?.gp ?? options.gp;
+    this.race = new Race(road, { mode, gp, level, seed, aids, wet: options.wet, lesson: options.lesson });
     if (mode === 'trial' && options.target?.tape && !!options.target.tape.options.wet !== this.race.wet)
       throw Error('Choose a ghost on the same surface');
     this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
@@ -24,7 +28,13 @@ export class Session {
     this.log = new Recorder(this.race);
     this.driver = new Driver();
     this.coach = new BrakeCoach(
-      pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66, water: this.race.sweep.water }),
+      pace(new Line(road, 0.73), {
+        gp: this.race.gp,
+        grip: 0.71,
+        braking: 0.66,
+        power: 0.66,
+        water: this.race.sweep.water,
+      }),
     );
     this.braking = braking;
     this.usedCoach = braking;

@@ -75,7 +75,17 @@ export function preferences(data, reduced = false) {
 export function setup(mode, p, scheme) {
   const { level, steering, braking, tc, abs, esc, auto, lesson } = p;
   const weather = p.wet ? { wet: true } : {};
-  return { mode, scheme, level, steering, braking, lesson, ...weather, aids: { tc, abs, esc, auto } };
+  return {
+    mode,
+    gp: true,
+    scheme,
+    level,
+    steering,
+    braking,
+    lesson,
+    ...weather,
+    aids: { tc, abs, esc, auto },
+  };
 }
 
 // Let changes take effect while paused. The same commands and aid bits

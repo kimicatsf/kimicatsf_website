@@ -75,7 +75,7 @@ export function cleanRun(session) {
 }
 export function keyFor(r, coach) {
   const family = r.leg ? 'nine.' + r.leg.id : r.mode === 'trial' ? 'trial' : r.mode + '.' + r.level;
-  return family + (r.wet ? '.wet' : '') + (coach ? '.coach' : '');
+  return (r.gp ? 'gp.' : '') + family + (r.wet ? '.wet' : '') + (coach ? '.coach' : '');
 }
 export function finishSummary(session) {
   if (session.replay || !session.race.finished) return null;

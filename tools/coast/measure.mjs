@@ -14,10 +14,10 @@ import { Stand } from './stand.mjs';
 export function rolling(options = {}, kph = 0, gear = 3) {
   const road = new Stand(options);
   const { station = 0, lane = 0, sweep = null } = options;
-  const c = place(makeCar(options.aids), road, station, lane, kph / 3.6);
+  const c = place(makeCar(options.aids, options.gp), road, station, lane, kph / 3.6);
   if (kph > 0) {
     c.engine.gear = gear;
-    c.engine.omega = ratioFor(gear) * c.wheels[2].spin;
+    c.engine.omega = ratioFor(gear, c.gp) * c.wheels[2].spin;
     c.engine.rpm = (c.engine.omega * 60) / TAU;
   }
   const pack = [c],

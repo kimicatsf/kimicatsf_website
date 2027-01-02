@@ -23,10 +23,16 @@ export async function bookMoment(g, reel, picture = reel.frame, original = null)
       const [ready, data, ghost] = await Promise.all([
         g.loadWorld(),
         binary('moment-' + reel.id + '.bin'),
-        reel.mode === 'trial' ? g.rival(7, false) : null,
+        reel.mode === 'trial' ? g.rival(7, false, false) : null,
       ]);
       if (!ready || !current()) return;
-      const options = { ...setup(reel.mode, g.p, reel.scheme), level: 0, seed: reel.seed, wet: reel.wet };
+      const options = {
+        ...setup(reel.mode, g.p, reel.scheme),
+        gp: false,
+        level: 0,
+        seed: reel.seed,
+        wet: reel.wet,
+      };
       if (ghost) Object.assign(options, { target: ghost, versus: 7, rival: 7 });
       s = new Session(g.road, options);
       let mark = 0;

@@ -33,7 +33,9 @@ export class Venue {
     this.road = road;
     this.stage = new Stage(canvas, quality, compact);
     this.lens = new Lens(this.stage, road);
-    this.profile = drivingGuide(new Line(road));
+    this.classic = drivingGuide(new Line(road));
+    this.grandPrix = drivingGuide(this.classic.line, null, true);
+    this.profile = this.classic;
     this.hooked = new WeakSet();
     this.sun = [-0.553, 0.198];
   }
@@ -129,6 +131,7 @@ export class Venue {
   }
   attach(session) {
     this.session = session;
+    this.profile = session.race.gp ? this.grandPrix : this.classic;
     const { eddies } = this.clouds;
     const { spray } = this.fragments;
     const reset = () => {
@@ -198,7 +201,7 @@ export class Venue {
     stage.rain(session.race.wet);
     this.rain.shot = shot;
     this.rain.time = time;
-    floor.rain.sync(session.race.sweep.water);
+    floor.rain.sync(session.race.sweep.water, session.race.sweep.water?.guide ?? this.profile);
     floor.imprint.sync(session.race.transfer);
     this.city.flight = time - session.race.flyby;
     this.city.leg = session.race.leg?.id ?? -1;
